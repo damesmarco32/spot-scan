@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spot scan</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spot scan">
+<meta name="theme-color" content="#0d0d0f">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="bgw"><div id="bg"></div></div><div id="shade"></div><div id="vhs"></div><div id="grain"></div>
+<header><div class="in">
+  <div><h1>Spot scan</h1></div>
+  <div class="xp" id="xp"><span id="xpTxt">Level 1</span><div class="bar"><i id="xpBar" style="width:0"></i></div></div>
+</div>
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg>Scan</button>
+  <button role="tab" aria-selected="false" data-tab="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Next trick</button>
+  <button role="tab" aria-selected="false" data-tab="session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10"/><circle cx="4.5" cy="5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="19" r="1"/></svg>Session</button>
+  <button role="tab" aria-selected="false" data-tab="tricks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>My tricks</button>
+  <button role="tab" aria-selected="false" data-tab="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>Play</button>
+</nav></header>
+
+<main>
+<section id="learn" hidden>
+  <h2 style="margin-top:6px">Next up</h2>
+  <p class="lead">Three clips cut from your own trick bag. Swap any one you don't like.</p>
+  <div id="nextOut"></div>
+  <div id="daily"></div>
+  <div id="unlock"></div>
+</section>
+
+<section id="scan">
+  <div class="lenswrap"><div class="drop" id="drop">
+    <div class="vf" aria-hidden="true"><span class="recl"><i></i>REC</span><span class="tc">SP 0:00:12</span></div><div id="dropIn"><a class="lens inclaude" href="https://claude.ai/artifact/GSJJzfAYKNLLFNGQg37UWz" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img class="hero" id="hero" src="img/lens.jpg" alt=""></a></div>
+  </div><a class="rec inclaude" id="goBtn" href="https://claude.ai/artifact/GSJJzfAYKNLLFNGQg37UWz" target="_blank" rel="noopener" aria-label="Scan a spot in Claude"><i></i></a></div>
+  <div class="cam">
+    <div class="big snap">Snap the spot</div>
+    <p class="cap">REC opens Claude, where your spot photo gets read.</p>
+    <p class="cap dim">Ideas there use the tricks saved in the Claude version.</p>
+    <label class="picbtn" for="lensFile">Change this picture</label><button class="picbtn" id="lensReset" type="button" hidden>Put the original back</button>
+    <input class="sr" type="file" id="lensFile" accept="image/*">
+  </div>
+</section>
+
+<section id="session" hidden>
+  <h2 style="margin-top:6px">Today's sesh</h2>
+  <ul class="sess" id="sessList"></ul>
+  <button class="go" id="planBtn">Plan my session</button>
+  <div id="planOut"></div>
+  <h2 id="coachH">Coach cam</h2>
+  <div class="card coach" id="coachCard">
+    <p class="sub">Film one try and get told what your feet, balance, shoulders, hips and legs are doing, and what to fix first. Claude reads the clip, so this opens the Claude version.</p>
+    <input id="coachTrick" type="hidden"><datalist id="coachList"></datalist>
+    <details class="more tips"><summary>How to film it so Claude can read it</summary>
+      <ul class="fixes"><li><b>Side on, waist height</b><span>Stand 3 to 4 metres away, level with the board, at 90 degrees to where you roll. Feet, hips and shoulders all show.</span></li>
+      <li><b>Whole body in frame</b><span>Head to wheels the whole time, with a bit of space above for the pop.</span></li>
+      <li><b>Slow motion and daylight</b><span>Use the iPhone's Slo-mo or 60 fps in good light. Fast flicks blur in normal video and in shade.</span></li>
+      <li><b>One try, short clip</b><span>Start a second before you pop and stop after you roll away. 2 to 6 seconds is ideal.</span></li>
+      <li><b>Steady phone</b><span>A friend holding it still, or the phone propped on your bag. Don't follow the board too fast.</span></li></ul></details>
+    <p class="note ctr" id="coachPick" hidden></p>
+    <div class="acts3 coachActs"><a class="taped inclaude" href="https://claude.ai/artifact/GSJJzfAYKNLLFNGQg37UWz" target="_blank" rel="noopener">Open Coach cam in Claude</a></div>
+    <p class="note privacy">In Claude, go to Session and scroll down to Coach cam.</p>
+  </div>
+
+</section>
+
+<section id="tricks" hidden>
+  <div class="stats" id="summary"></div>
+  <div class="seg" id="view" style="--n:4">
+    <button data-v="flat" aria-pressed="true">Flat</button><button data-v="places" aria-pressed="false">Places</button><button data-v="grinds" aria-pressed="false">Grinds</button><button data-v="other" aria-pressed="false">Other</button>
+  </div>
+  <div id="stanceRow"></div>
+  <div id="gridOut"></div>
+  <div class="legend"><span><i class="c4"></i>Locked</span><span><i class="c3"></i>Most</span><span><i class="c2"></i>Some</span><span><i class="c1"></i>Once</span><span><i class="c0"></i>Learning</span><span><i class="ready"></i>Never, ready to learn</span><span><i class="locked"></i>Never</span><span class="hint">Hold any level to change it fast</span></div>
+  <details class="more" style="margin-top:18px"><summary>Styles you don't like (suggested rarely)</summary><div class="styles" id="styles"></div></details>
+  <h2>Add your own</h2>
+  <form id="addForm" class="row"><input id="newTrick" placeholder="e.g. heelflip to fs noseslide" style="flex:1 1 200px"><button class="ghost" type="submit">Add</button></form>
+  <p class="note" id="saveNote"></p>
+  <h2>Your data</h2>
+  <div class="card" id="dataCard">
+    <p class="sub">Everything you log is saved in this app, on this phone. Deleting the app from your home screen deletes it too, so save a backup now and then.</p>
+    <div class="acts3 datacts"><button type="button" id="backupBtn" class="pri">Save a backup</button><button type="button" id="bringBtn">Bring tricks in</button></div>
+    <p class="note ctr" id="backupNote"></p>
+  </div>
+
+</section>
+
+<section id="play" hidden>
+  <h2>S.K.A.T.E. vs the app</h2>
+  <div class="card" id="skate"></div>
+  <h2>Trick dice</h2>
+  <div class="dice" id="dice" role="button" tabindex="0" aria-label="Roll the dice"><button type="button" id="diceHow" hidden aria-label="How to learn it"><b>?</b> HOW TO</button><div class="big" id="diceTxt">Tap to roll</div><div id="diceSub">Only tricks you're ready for or already own</div></div>
+  <div class="row"><button class="ghost" id="rollNew">Roll a new trick</button><button class="ghost" id="rollLine">Roll a line</button><button class="ghost" id="diceAdd" hidden>Add to session</button></div>
+  <h2>Game of the day</h2>
+  <div class="card" id="gameCard"></div>
+  <button class="ghost" id="gameBtn">Another game</button>
+  <h2>Fear ladder</h2>
+  <p class="note">Name a trick that scares you. You get small steps up to it. Land each step 3 times to unlock the next.</p>
+  <form id="ladderForm" class="row" style="margin:12px 0"><input id="ladderGoal" placeholder="e.g. boardslide on a handrail" style="flex:1 1 220px"><button class="ghost" type="submit" id="ladderBtn">Build ladder</button></form>
+  <div id="ladderOut"></div><div id="ladderList"></div>
+</section>
+</main>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="Trick details"><div class="pan" id="sheetPan"></div></div>
+<div id="overlay" hidden role="dialog" aria-modal="true" aria-label="Commit countdown"><div><p class="ocue" id="oCue"></p><div class="cnt" id="oCnt"></div><button id="oClose">Done</button></div></div>
+<div id="toast" hidden role="status"></div>
+
+<script src="model.js"></script>
+<script src="lessons.js"></script>
+<script src="feet.js"></script>
+<script src="merge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
