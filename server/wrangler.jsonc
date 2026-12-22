@@ -1,0 +1,15 @@
+{
+  "name": "spot-scan-server",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {
+    "DAILY_SCANS": "10",
+    "DAILY_CLIPS": "5",
+    "ALLOWED_ORIGIN": "https://damesmarco32.github.io"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "LIMITS", "class_name": "Limits" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Limits"] }]
+}

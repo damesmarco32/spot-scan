@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spot scan</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://*.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -41,16 +41,30 @@
 </section>
 
 <section id="scan">
-  <div class="lenswrap"><div class="drop" id="drop">
-    <div class="vf" aria-hidden="true"><span class="recl"><i></i>REC</span><span class="tc">SP 0:00:12</span></div><div id="dropIn"><a class="lens inclaude" href="https://claude.ai/artifact/GSJJzfAYKNLLFNGQg37UWz" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img class="hero" id="hero" src="img/lens.jpg" alt=""></a></div>
-  </div><a class="rec inclaude" id="goBtn" href="https://claude.ai/artifact/GSJJzfAYKNLLFNGQg37UWz" target="_blank" rel="noopener" aria-label="Scan a spot in Claude"><i></i></a></div>
+  <div class="lenswrap"><label class="drop" id="drop" tabindex="0" aria-label="Snap the spot: add a photo or a short clip">
+    <input class="sr" type="file" id="file" accept="image/*,video/*">
+    <div class="vf" aria-hidden="true"><span class="recl"><i></i>REC</span><span class="tc">SP 0:00:12</span></div><div id="dropIn"><div class="lens"><img class="hero" src="img/lens.jpg" alt=""></div></div>
+  </label><button class="rec" id="goBtn" type="button" aria-label="Record: take a photo and scan the spot"><i></i></button></div>
+  <div class="scanstat" id="scanStat" hidden><p id="scanMsg" role="status"></p><div class="acts3" id="scanActs"></div></div>
   <div class="cam">
+    <div class="seg" id="modes" style="--n:3">
+      <button data-v="solo" aria-pressed="true"><b>Solo</b><span>Progress</span></button>
+      <button data-v="session" aria-pressed="false"><b>Session</b><span>Impress the crew</span></button>
+      <button data-v="film" aria-pressed="false"><b>Film</b><span>Looks good on camera</span></button>
+    </div>
     <div class="big snap">Snap the spot</div>
-    <p class="cap">REC opens Claude, where your spot photo gets read.</p>
-    <p class="cap dim">Ideas there use the tricks saved in the Claude version.</p>
-    <label class="picbtn" for="lensFile">Change this picture</label><button class="picbtn" id="lensReset" type="button" hidden>Put the original back</button>
-    <input class="sr" type="file" id="lensFile" accept="image/*">
+    <div class="shoot">
+      <label class="side" for="file"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg><span>Photo</span></label>
+      <button class="side" id="noteBtn" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z"/><path d="M14 7l3 3"/></svg><span>Notes</span></button>
+    </div>
+    <p class="cap" id="modeCap">Solo: tricks that move you forward</p>
   </div>
+  <textarea id="spotNote" hidden placeholder="Anything to add? e.g. the ledge is waxed, ground is rough, the rail is lower than it looks"></textarea>
+  <p class="lbl ctr">How you feeling?</p>
+  <div class="seg" id="feel" style="--n:4">
+    <button data-v="fresh" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 13h6l-1 9 8-11h-6z"/></svg><span>Fresh</span></button><button data-v="tired" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 11v2"/><rect x="5" y="9" width="3" height="6" rx=".5"/></svg><span>Tired</span></button><button data-v="scared" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/><path d="M8 12h2.5l1.5-3 2 5 1.5-2H17"/></svg><span>Scared</span></button><button data-v="bored" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l-6 7h6M13 4h5l-5 6h5M15 14h4l-4 5h4"/></svg><span>Bored</span></button>
+  </div>
+  <div id="out"></div>
 </section>
 
 <section id="session" hidden>
@@ -60,17 +74,19 @@
   <div id="planOut"></div>
   <h2 id="coachH">Coach cam</h2>
   <div class="card coach" id="coachCard">
-    <p class="sub">Film one try and get told what your feet, balance, shoulders, hips and legs are doing, and what to fix first. Claude reads the clip, so this opens the Claude version.</p>
-    <input id="coachTrick" type="hidden"><datalist id="coachList"></datalist>
+    <p class="sub">Film one try. Claude goes through it frame by frame and tells you what your feet, balance, shoulders, hips and legs are doing, and what to fix first.</p>
+    <label class="lbl" for="coachTrick">Which trick?</label>
+    <input id="coachTrick" list="coachList" placeholder="e.g. kickflip, fs 50-50 on a ledge" autocomplete="off"><datalist id="coachList"></datalist>
     <details class="more tips"><summary>How to film it so Claude can read it</summary>
       <ul class="fixes"><li><b>Side on, waist height</b><span>Stand 3 to 4 metres away, level with the board, at 90 degrees to where you roll. Feet, hips and shoulders all show.</span></li>
       <li><b>Whole body in frame</b><span>Head to wheels the whole time, with a bit of space above for the pop.</span></li>
       <li><b>Slow motion and daylight</b><span>Use the iPhone's Slo-mo or 60 fps in good light. Fast flicks blur in normal video and in shade.</span></li>
       <li><b>One try, short clip</b><span>Start a second before you pop and stop after you roll away. 2 to 6 seconds is ideal.</span></li>
       <li><b>Steady phone</b><span>A friend holding it still, or the phone propped on your bag. Don't follow the board too fast.</span></li></ul></details>
-    <p class="note ctr" id="coachPick" hidden></p>
-    <div class="acts3 coachActs"><a class="taped inclaude" href="https://claude.ai/artifact/GSJJzfAYKNLLFNGQg37UWz" target="_blank" rel="noopener">Open Coach cam in Claude</a></div>
-    <p class="note privacy">In Claude, go to Session and scroll down to Coach cam.</p>
+    <input class="sr" type="file" id="coachFile" accept="video/*">
+    <div class="acts3 coachActs"><label class="pri" for="coachFile" id="coachPick">Film or pick a clip</label></div>
+    <p class="note privacy">Your clip stays on your phone. Only 10 still frames of it are sent to be read.</p>
+    <div id="coachOut"></div>
   </div>
 
 </section>
@@ -92,6 +108,12 @@
     <p class="sub">Everything you log is saved in this app, on this phone. Deleting the app from your home screen deletes it too, so save a backup now and then.</p>
     <div class="acts3 datacts"><button type="button" id="backupBtn" class="pri">Save a backup</button><button type="button" id="bringBtn">Bring tricks in</button></div>
     <p class="note ctr" id="backupNote"></p>
+  </div>
+  <h2>Settings</h2>
+  <div class="card" id="setCard">
+    <div class="acts3 datacts"><button type="button" id="aiBtn">Scanning</button><button type="button" id="lensBtn">Lens picture</button></div>
+    <p class="note ctr" id="aiState"></p>
+    <input class="sr" type="file" id="lensFile" accept="image/*">
   </div>
 
 </section>

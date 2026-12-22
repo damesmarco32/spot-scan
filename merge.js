@@ -41,6 +41,7 @@ function check(s){if(!s||typeof s!=='object'||s.v!==2||!s.cells||typeof s.cells!
   if(count(c.t))o.t=count(c.t);if(count(c.l))o.l=count(c.l);if(day(c.ll))o.ll=c.ll;if(day(c.fl))o.fl=c.fl;cells[k]=o}
  const out={v:2,cells,xp:count(s.xp),games:count(s.games),skip:strs(s.skip),less:strs(s.less),ladders:[],daily:null,session:{d:'',keys:[]}};
  if(typeof s.goofy==='boolean')out.goofy=s.goofy;
+ if(typeof s.about==='string'&&s.about){out.about=s.about.slice(0,1000);if(typeof s.aboutAt==='string')out.aboutAt=s.aboutAt.slice(0,30)}
  for(const l of Array.isArray(s.ladders)?s.ladders:[]){if(!l||!Array.isArray(l.rungs))continue;out.ladders.push({id:String(l.id||l.goal),goal:String(l.goal||''),rungs:l.rungs.filter(Boolean).map(r=>({step:String(r.step||''),where:String(r.where||''),cue:String(r.cue||''),lands:Math.min(3,count(r.lands))}))})}
  if(s.daily&&day(s.daily.d)&&typeof s.daily.key==='string')out.daily={d:s.daily.d,key:s.daily.key,done:!!s.daily.done};
  const ss=s.session;if(ss&&day(ss.d)){out.session={d:ss.d,keys:strs(ss.keys)};
@@ -69,6 +70,7 @@ function merge(mine,theirs,base){const b=base||{cells:{},skip:[],less:[],ladders
  o.xp=(mine.xp||0)+added(theirs.xp,b.xp);o.games=(mine.games||0)+added(theirs.games,b.games);
  o.skip=mergeSet(mine.skip||[],theirs.skip,b.skip||[]);o.less=mergeSet(mine.less||[],theirs.less,b.less||[]);
  if(theirs.goofy!==undefined&&theirs.goofy!==b.goofy)o.goofy=theirs.goofy;
+ if(theirs.about&&(!mine.about||(theirs.aboutAt||'')>(mine.aboutAt||''))){o.about=theirs.about;if(theirs.aboutAt)o.aboutAt=theirs.aboutAt;else delete o.aboutAt}
  const had=new Set((b.ladders||[]).map(l=>l.id));o.ladders=clone(mine.ladders||[]);
  for(const l of theirs.ladders){const here=o.ladders.find(x=>x.id===l.id);if(here)here.rungs.forEach((r,i)=>{if(l.rungs[i]&&l.rungs[i].step===r.step)r.lands=Math.max(r.lands,l.rungs[i].lands)});else if(!had.has(l.id))o.ladders.push(clone(l))}
  const ms=mine.session||{d:'',keys:[]},ts=theirs.session,bs=b.session&&b.session.d===ts.d?b.session:{keys:[],tally:{}};

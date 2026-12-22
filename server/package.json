@@ -1,0 +1,35 @@
+{
+  "name": "spot-scan-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ANTHROPIC_API_KEY": {
+        "description": "Your Claude key. It starts with sk-ant. It is stored encrypted here and never reaches the app."
+      },
+      "APP_CODE": {
+        "description": "The code from the app. In Spot scan, tap Copy app code, then paste it here."
+      },
+      "DAILY_SCANS": {
+        "description": "Most spot scans in any 24 hours."
+      },
+      "DAILY_CLIPS": {
+        "description": "Most Coach cam clips in any 24 hours."
+      },
+      "ALLOWED_ORIGIN": {
+        "description": "The web address of the app. Leave it as it is."
+      }
+    }
+  }
+}

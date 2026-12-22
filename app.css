@@ -753,11 +753,7 @@ main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env
 .sheet .pan{padding-bottom:calc(28px + env(safe-area-inset-bottom));max-height:calc(94vh - env(safe-area-inset-top))}
 /* under 16px, iPhone zooms the page in when you tap a field */
 textarea,input,select,#skate select,#addForm input,#ladderForm input,.padd input{font-size:16px!important}
-a.rec,a.lens{text-decoration:none;color:inherit}
-a.lens{display:block}
 .vf .tc{z-index:2}
-.cap.dim{opacity:.8;font-size:13px}
-.picbtn{background:none;border:0;color:#fff;font:600 13px Outfit,sans-serif;text-decoration:underline;text-underline-offset:4px;text-shadow:0 1px 3px #000;padding:12px;min-height:44px;cursor:pointer}
 .taped{display:inline-block;border:0 solid transparent;border-image:url(img/tape_r.png) 0 14 fill / 0 14px / 0 stretch;color:#fff;font:400 15px "Permanent Marker",cursive;padding:14px 22px;min-height:44px;text-decoration:none;transform:rotate(-1deg)}
 .datacts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .filebtn{display:block;width:fit-content;margin:14px auto 0;cursor:pointer}
@@ -765,3 +761,20 @@ a.lens{display:block}
 .sheet textarea{resize:none;min-height:96px}
 #tricks #dataCard .note{color:#4d4840;text-shadow:none}
 .sheet .chip{border-radius:14px;line-height:1.35;padding:5px 12px}
+#tricks #setCard .note{color:#4d4840;text-shadow:none}
+/* scanning: what is happening, always visible under the lens */
+.scanstat{margin:0 auto 14px;max-width:22rem;padding:14px 18px 16px;background:#efe9dc;border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.45);transform:rotate(-.4deg);color:#1b1a18;text-align:center}
+.scanstat p{margin:0;font:600 16px/1.4 Outfit,sans-serif;color:inherit;text-shadow:none;font-variant-numeric:tabular-nums}
+.scanstat.live p::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#e0241b;margin-right:8px;animation:recblink 1s steps(2) infinite}
+.scanstat.bad p{color:#8f1410}
+.scanstat .acts3{display:flex;justify-content:center;margin:0}
+.scanstat .acts3:empty{display:none}
+.scanstat .acts3 button{margin-top:12px;min-height:44px;padding:8px 18px}
+#coachCard .coachBad{color:#8f1410;font-weight:600;font-size:15px}
+/* a clip has to be on the page to be read on an iPhone */
+.clipread{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+.steps .filebtn{margin:10px 0 0}
+.steps .filebtn+.filebtn{margin-top:8px}
+.steps input{margin-top:10px;width:100%}
+#aiQ button b{color:#fff}#aiQ button span{color:#cfc9be}#aiQ button[aria-pressed=true] b,#aiQ button[aria-pressed=true] span{color:#1b1a18}
+@media (prefers-reduced-motion:reduce){.scanstat.live p::before{animation:none}}
