@@ -1,0 +1,18 @@
+{
+  "name": "spot-scan-ios",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/preferences": "^9.0.3",
+    "pose-coach": "file:plugins/pose-coach"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}

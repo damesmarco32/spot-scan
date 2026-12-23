@@ -1,0 +1,7 @@
+{
+  "appId": "app.spotscan.ios",
+  "appName": "Spot scan",
+  "webDir": "www",
+  "backgroundColor": "#0a0a0b",
+  "ios": { "contentInset": "never", "scrollEnabled": true }
+}
