@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26-intel, macos-26]
+        mac: [macos-26, macos-26-intel, macos-15]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - if: matrix.mac == 'macos-15'
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - run: npm ci
       - run: npx cap sync ios
       - name: Build for the simulator

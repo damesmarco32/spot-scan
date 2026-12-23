@@ -5,106 +5,104 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spot scan</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#0d0d0f">
+<meta name="theme-color" content="#0a0a0b">
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
-<div id="bgw"><div id="bg"></div></div><div id="shade"></div><div id="vhs"></div><div id="grain"></div>
-<header><div class="in">
-  <div><h1>Spot scan</h1></div>
-  <div class="xp" id="xp"><span id="xpTxt">Level 1</span><div class="bar"><i id="xpBar" style="width:0"></i></div></div>
-</div>
-<nav role="tablist">
-  <button role="tab" aria-selected="true" data-tab="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Next trick</button>
-  <button role="tab" aria-selected="false" data-tab="coach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg>Coach</button>
-  <button role="tab" aria-selected="false" data-tab="session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10"/><circle cx="4.5" cy="5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="19" r="1"/></svg>Session</button>
-  <button role="tab" aria-selected="false" data-tab="tricks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>My tricks</button>
-  <button role="tab" aria-selected="false" data-tab="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg>Play</button>
-</nav></header>
+<body><div id="scene" aria-hidden="true"><img class="cl" src="img/c2.webp" alt=""><img class="cl" src="img/c1.webp" alt=""><img class="cl" src="img/c2.webp" alt=""><img class="cl" src="img/c1.webp" alt=""><img class="cl" src="img/c2.webp" alt=""><img class="cl" src="img/c1.webp" alt=""><img class="cl" src="img/c3.webp" alt=""><img class="cl" src="img/c1.webp" alt=""><img id="city" src="img/city.webp" alt=""><img id="street" src="img/street.webp" alt=""><div id="tint"></div><div id="floor"></div><div id="dim"></div></div>
+<header><h1 class="sr">Spot scan</h1><div class="xp" id="xp"><span id="xpTxt"></span><div class="bar"><i id="xpBar"></i></div></div></header>
+<nav role="tablist" aria-label="Sections">
+  <button role="tab" aria-selected="true" data-tab="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5l-5.3 2.9 1.2-6L3.4 9.3l6-.7z"/></svg>Next trick</button>
+  <button role="tab" aria-selected="false" data-tab="coach"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Coach</button>
+  <button role="tab" aria-selected="false" data-tab="session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Session</button>
+  <button role="tab" aria-selected="false" data-tab="tricks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="6" height="18" rx="3"/><rect x="14" y="3" width="6" height="18" rx="3"/></svg>My tricks</button>
+  <button role="tab" aria-selected="false" data-tab="play"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/></svg>Play</button>
+</nav>
 
 <main>
 <section id="learn">
-  <h2 style="margin-top:6px">Next up</h2>
-  <p class="lead">Three clips cut from your own trick bag. Swap any one you don't like.</p>
+  <h2 class="sr">Next trick</h2>
+  <div class="tabrow" id="slots"></div>
+  <div class="stage" id="sk"><div id="shade"></div><div class="skm"><div class="bob"><img src="img/skater.webp" alt="Skater in the air, seen from under a red board" draggable="false"></div></div></div>
   <div id="nextOut"></div>
   <div id="daily"></div>
   <div id="unlock"></div>
 </section>
 
 <section id="coach" hidden>
-  <div class="lenswrap"><div class="drop" id="drop">
-    <div class="vf" aria-hidden="true"><span class="recl"><i></i>REC</span><span class="tc">SP 0:00:12</span></div><div id="dropIn"><div class="lens"><img class="hero" src="img/lens.jpg" alt=""></div></div>
-  </div><button class="rec" id="goBtn" type="button" aria-label="Film a try with Coach cam"><i></i></button></div>
-  <h2 id="coachH">Coach cam</h2>
+  <h2 class="ttl" id="coachH">Coach cam</h2>
+  <div class="lenswrap" id="drop"><div id="dropIn"><div class="lens"><img class="hero" src="img/lens.jpg" alt=""></div></div><button class="rec" id="goBtn" type="button" aria-label="Film a try with Coach cam"><span><i></i>REC</span></button></div>
   <p class="lead">Film one try. See your crouch, pop and landing, and what to fix first.</p>
-  <div class="card coach" id="coachCard">
+  <div id="coachCard">
     <label class="lbl" for="coachTrick">Which trick?</label>
     <input id="coachTrick" list="coachList" placeholder="e.g. kickflip" autocomplete="off"><datalist id="coachList"></datalist>
-    <div class="acts3 coachActs"><button type="button" class="pri" id="coachFilm">Film a try</button><button type="button" id="coachPick">Pick a clip</button></div>
-    <details class="more tips"><summary>How to film it</summary>
-      <ul class="fixes"><li><b>Side on, waist height</b><span>Stand 3 to 4 metres away, level with the board, at 90 degrees to where you roll.</span></li>
-      <li><b>Keep the phone still</b><span>Prop it on your bag. Your height is measured against the ground, so a moving camera confuses it.</span></li>
-      <li><b>Whole body in frame</b><span>Head to feet the whole time, with space above for the pop.</span></li>
-      <li><b>One try, short clip</b><span>Start a second before you pop and stop after you roll away. 2 to 6 seconds is ideal.</span></li>
-      <li><b>Good light</b><span>Daylight and clothes that stand out from the background help a lot.</span></li></ul></details>
-    <p class="note privacy">Your clip is read on this phone and never leaves it. Coach cam follows your body, not the board, so its tips are estimates.</p>
+    <div class="pair"><button type="button" class="go" id="coachFilm">Film a try</button><button type="button" class="ghost" id="coachPick">Pick a clip</button></div>
   </div>
-  <div id="coachOut" class="card" hidden></div>
+  <div id="coachOut" hidden></div>
+  <details class="more tips"><summary>How to film it</summary>
+    <ul class="fixes"><li><b>Side on, waist height</b><span>Stand 3 to 4 metres away, level with the board, at 90 degrees to where you roll.</span></li>
+    <li><b>Keep the phone still</b><span>Prop it on your bag. Your height is measured against the ground, so a moving camera confuses it.</span></li>
+    <li><b>Whole body in frame</b><span>Head to feet the whole time, with space above for the pop.</span></li>
+    <li><b>One try, short clip</b><span>Start a second before you pop and stop after you roll away. 2 to 6 seconds is ideal.</span></li>
+    <li><b>Good light</b><span>Daylight and clothes that stand out from the background help a lot.</span></li></ul></details>
+  <p class="note privacy">Your clip is read on this phone and never leaves it. Coach cam follows your body, not the board, so its tips are estimates.</p>
 </section>
 
 <section id="session" hidden>
-  <h2 style="margin-top:6px">Today's sesh</h2>
+  <h2 class="ttl">Today’s sesh</h2>
   <ul class="sess" id="sessList"></ul>
   <button class="go" id="planBtn">Plan my session</button>
   <div id="planOut"></div>
-  </section>
+</section>
 
 <section id="tricks" hidden>
+  <h2 class="ttl">My tricks</h2>
   <div class="stats" id="summary"></div>
-  <div class="seg" id="view" style="--n:4">
+  <div class="tabrow" id="view">
     <button data-v="flat" aria-pressed="true">Flat</button><button data-v="places" aria-pressed="false">Places</button><button data-v="grinds" aria-pressed="false">Grinds</button><button data-v="other" aria-pressed="false">Other</button>
   </div>
   <div id="stanceRow"></div>
+  <p class="note ctr">The paint climbs as you get better. Tap a board for the steps, or hold it to set your level.</p>
   <div id="gridOut"></div>
-  <div class="legend"><span><i class="c4"></i>Locked</span><span><i class="c3"></i>Most</span><span><i class="c2"></i>Some</span><span><i class="c1"></i>Once</span><span><i class="c0"></i>Learning</span><span><i class="ready"></i>Never, ready to learn</span><span><i class="locked"></i>Never</span><span class="hint">Hold any level to change it fast</span></div>
-  <details class="more" style="margin-top:18px"><summary>Styles you don't like (suggested rarely)</summary><div class="styles" id="styles"></div></details>
   <h2>Add your own</h2>
-  <form id="addForm" class="row"><input id="newTrick" placeholder="e.g. heelflip to fs noseslide" style="flex:1 1 200px"><button class="ghost" type="submit">Add</button></form>
-  <p class="note" id="saveNote"></p>
+  <form id="addForm" class="row"><input id="newTrick" aria-label="Your own trick" placeholder="e.g. heelflip to fs noseslide"><button class="ghost" type="submit">Add</button></form>
+  <details class="more"><summary>Styles you don’t like</summary><p class="sub ctr">Tap one and it gets suggested rarely.</p><div class="styles" id="styles"></div></details>
   <h2>Your data</h2>
-  <div class="card" id="dataCard">
-    <p class="sub">Everything you log stays on this phone. Deleting the app deletes it too, so save a backup now and then.</p>
-    <div class="acts3 datacts"><button type="button" id="backupBtn" class="pri">Save a backup</button><button type="button" id="bringBtn">Bring tricks in</button></div>
+  <div id="dataCard">
+    <p class="sub ctr">Everything you log stays on this phone. Deleting the app deletes it too, so save a backup now and then.</p>
+    <div class="pair"><button type="button" id="backupBtn" class="go">Save a backup</button><button type="button" class="ghost" id="bringBtn">Bring tricks in</button></div>
     <p class="note ctr" id="backupNote"></p>
+    <p class="sr" id="saveNote"></p>
   </div>
   <h2>Settings</h2>
-  <div class="card" id="setCard">
-    <div class="acts3 datacts"><button type="button" id="remindBtn">Reminders</button><button type="button" id="lensBtn">Lens picture</button><button type="button" id="safeBtn">Skate safe</button><button type="button" id="privBtn">Privacy</button></div>
-    <p class="note ctr" id="remindState"></p>
-    <input class="sr" type="file" id="lensFile" accept="image/*">
+  <div class="setl" id="setCard">
+    <button type="button" id="remindBtn">Reminders</button><p class="note" id="remindState"></p>
+    <button type="button" id="lensBtn">Coach lens picture</button><button type="button" id="safeBtn">Skate safe</button><button type="button" id="privBtn">Privacy</button>
+    <input class="sr" type="file" id="lensFile" accept="image/*" aria-label="Pick a lens picture" tabindex="-1">
   </div>
-
 </section>
 
 <section id="play" hidden>
-  <h2>S.K.A.T.E. vs the app</h2>
-  <div class="card" id="skate"></div>
-  <h2>Trick dice</h2>
-  <div class="dice" id="dice" role="button" tabindex="0" aria-label="Roll the dice"><button type="button" id="diceHow" hidden aria-label="How to learn it"><b>?</b> HOW TO</button><div class="big" id="diceTxt">Tap to roll</div><div id="diceSub">Only tricks you're ready for or already own</div></div>
-  <div class="row"><button class="ghost" id="rollNew">Roll a new trick</button><button class="ghost" id="rollLine">Roll a line</button><button class="ghost" id="diceAdd" hidden>Add to session</button></div>
+  <h2 class="ttl">Trick dice</h2>
+  <div class="dice" id="dice" role="button" tabindex="0" aria-label="Roll the dice"><span class="thr" id="thr"><span class="cube" id="cube"></span></span></div>
+  <div id="diceTxt" class="hand" aria-live="polite"></div><div id="diceSub"></div>
+  <div class="two" id="diceActs" hidden><button type="button" class="ghost" id="diceHow">How to</button><button type="button" class="ghost" id="diceAdd">Add to sesh</button></div>
+  <div class="pair"><button class="go" id="rollNew">Roll a trick</button><button class="ghost" id="rollLine">Roll a line</button></div>
+  <h2>S.K.A.T.E.</h2>
+  <div id="skate"></div>
   <h2>Game of the day</h2>
-  <div class="card" id="gameCard"></div>
+  <div id="gameCard"></div>
   <button class="ghost" id="gameBtn">Another game</button>
   <h2>Fear ladder</h2>
-  <p class="note">Name a trick that scares you. You get small steps up to it. Land each step 3 times to unlock the next.</p>
-  <form id="ladderForm" class="row" style="margin:12px 0"><input id="ladderGoal" placeholder="e.g. boardslide on a handrail" style="flex:1 1 220px"><button class="ghost" type="submit" id="ladderBtn">Build ladder</button></form>
+  <p class="sub ctr">Name a trick that scares you. You get small steps up to it. Land each step 3 times to unlock the next.</p>
+  <form id="ladderForm" class="row"><input id="ladderGoal" aria-label="A trick that scares you" placeholder="e.g. boardslide on a handrail"><button class="ghost" type="submit" id="ladderBtn">Build it</button></form>
   <div id="ladderOut"></div><div id="ladderList"></div>
 </section>
 </main>
 
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="Trick details"><div class="pan" id="sheetPan"></div></div>
-<div id="overlay" hidden role="dialog" aria-modal="true" aria-label="Commit countdown"><div><p class="ocue" id="oCue"></p><div class="cnt" id="oCnt"></div><button id="oClose">Done</button></div></div>
+<div id="overlay" hidden role="dialog" aria-modal="true" aria-label="Commit countdown"><div><p class="ocue" id="oCue"></p><div class="cnt hand" id="oCnt"></div><button class="go" id="oClose">Done</button></div></div>
+<div id="lensv" aria-hidden="true"></div><div id="grain" aria-hidden="true"></div><div id="cutf" aria-hidden="true"></div><canvas id="fx" aria-hidden="true"></canvas>
 <div id="toast" hidden role="status"></div>
 
 <script src="model.js"></script>

@@ -38,7 +38,7 @@ function save(){try{localStorage.setItem('spot.v2',JSON.stringify(S))}catch(e){t
  if(!db||!uid||!cloudReady)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{const snap=JSON.parse(JSON.stringify(S));saving=saving.then(()=>db.doc(`data/users/${uid}/skate2`).set(snap)).then(()=>{$('saveNote').textContent='Saved to your account.'}).catch(()=>{$('saveNote').textContent='Saved on this phone only for now.'})},600)}
 
 // ---------- XP + toast ----------
-let toastT=null;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},2600)}
+
 const lvlOf=xp=>Math.floor(Math.sqrt(xp/120))+1,xpFor=l=>120*(l-1)**2;
 function addXp(n,why){const before=lvlOf(S.xp);S.xp+=n;paintXp();if(lvlOf(S.xp)>before)toast(`Level ${lvlOf(S.xp)}! ${why}`);else if(why)toast(`${why} +${n} XP`)}
 function paintXp(){const l=lvlOf(S.xp),a=xpFor(l),b=xpFor(l+1);$('xpTxt').textContent=`Level ${l} · ${S.xp} XP`;$('xpBar').style.width=Math.round((S.xp-a)/(b-a)*100)+'%'}
@@ -52,10 +52,7 @@ function log(k,r){const c=S.cells[k]=S.cells[k]||{};const before=lvl(k),first=!c
  if(after>before&&after>=2&&!first)addXp(50,`${M.name(k)} is now ${LEVELS[after]}`);
  if(r===2&&S.daily&&S.daily.d===today()&&S.daily.key===k&&!S.daily.done){S.daily.done=true;addXp(150,'Daily challenge done!')}
  paintXp();save();paintAll();if(sheetKey===k&&!$('sheet').hidden)openSheet(k)}
-function logbar(k,small){const w=el('div');const b=el('div','logbar');
- const L=el('button','l','✓ Land'),C=el('button','c','~ Close'),X=el('button','m','✗ Miss');L.onclick=()=>log(k,2);C.onclick=()=>log(k,1);X.onclick=()=>log(k,0);b.append(L,C,X);
- if(!small){const a=el('button','add',S.session.keys.includes(k)?'In session':'+ Session');a.onclick=()=>{addToSession(k);a.textContent='In session'};b.append(a)}
- w.append(b);const t=(S.session.tally||{})[k];if(t)w.append(el('div','tally',`Today: ${t[0]} landed, ${t[1]} close, ${t[2]} missed`));return w}
+
 function removeFromSession(k){S.session.keys=S.session.keys.filter(x=>x!==k);save();paintSession()}
 function addToSession(k){if(!S.session.keys.includes(k))S.session.keys.push(k);save();paintSession()}
 function lvChip(k){const s=st(k);const w=el('span');if(s.level<0){w.append(el('span','lv','Never'));return w}const c=el('span','lv lv'+s.level,LEVELS[s.level]);w.append(c);if(s.rusty)w.append(el('span','rusty','rusty'));return w}
@@ -63,44 +60,29 @@ function lvChip(k){const s=st(k);const w=el('span');if(s.level<0){w.append(el('s
 // ---------- tabs ----------
 const TABS=['learn','coach','session','tricks','play'];
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>showTab(b.dataset.tab);
-function showTab(t){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.tab===t);for(const s of TABS)$(s).hidden=s!==t;scrollTo(0,0)}
+
 function seg(id,get,set){const btns=[...document.querySelectorAll(`#${id} button`)];const paint=()=>btns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===get()));btns.forEach(b=>b.onclick=()=>{set(b.dataset.v);paint()});paint();return paint}
 // ---------- commit countdown ----------
 let cdTimer=null;
 function commit(cue){$('oCue').textContent=cue||'Commit. Eyes on where you land.';$('oCnt').textContent='3';$('overlay').hidden=false;$('oClose').focus();
  if(tts){try{tts.stop()}catch(e){}tts.speak(`${cue||'Commit'}. Three. Two. One. Go.`).catch(e=>{if(e&&e.code==='not_granted')tts=null})}
- let n=3;clearInterval(cdTimer);setTimeout(()=>{cdTimer=setInterval(()=>{n--;$('oCnt').textContent=n>0?String(n):'Go!';if(n<=0)clearInterval(cdTimer)},800)},tts?1600:900)}
+ let n=3;clearInterval(cdTimer);setTimeout(()=>{cdTimer=setInterval(()=>{n--;$('oCnt').textContent=n>0?String(n):'Go!';Look.again($('oCnt'));if(n<=0)clearInterval(cdTimer)},800)},tts?1600:900)}
 $('oClose').onclick=()=>{clearInterval(cdTimer);$('overlay').hidden=true;try{tts&&tts.stop()}catch(e){}};
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('overlay').hidden)$('oClose').click();else if(!$('sheet').hidden)closeSheet()}});
 function cueRow(cue){const r=el('div','cue');r.append(el('span',null,cue||'Commit and ride away'));const b=el('button','commit','Commit');b.onclick=()=>commit(cue);r.append(b);return r}
 
 // ---------- trick sheet ----------
 let sheetKey=null;
-function openSheet(k){sheetKey=k;const p=$('sheetPan');p.textContent='';const s=st(k);
- const top=el('div','row');top.style.justifyContent='space-between';const h=el('h2',null,M.name(k));h.style.margin='0';const x=el('button','x','×');x.setAttribute('aria-label','Close');x.onclick=closeSheet;top.append(h,x);p.append(top);
- p.append(lvChip(k));if(s.level>=0)p.append(el('span','note',s.from==='tries'?'  from your last tries':'  set by you'));p.append(levelRow(k,()=>{paintAll();openSheet(k)}));
- const g=el('div','stats');const box=(v,l)=>{const d=el('div');d.append(el('b',null,v),el('span',null,l));return d};
- g.append(box(String(s.tries),'tries'),box(String(s.lands),'lands'),box(s.rate==null?'–':Math.round(s.rate*100)+'%','last 20'),box(s.last?(M.daysSince(s.last)===0?'today':M.daysSince(s.last)+'d ago'):'–','last land'));p.append(g);
- p.append(cueRow(M.cue(k)));p.append(logbar(k));
- {const bd=M.body(k);const bl=M.breakdown(k,met);if(bl.length>1){p.append(el('h3',null,'Build up to it'));p.append(buildList(k))}p.append(lessonBlock(k));if(bd){p.append(el('h3',null,'What your body does'));p.append(el('p','sub',bd))}}
- const rq=M.reqs(k);if(rq.length){p.append(el('h3',null,'Building blocks'));const c=el('div','chips');for(const r of rq){const ch=el('span','chip'+(met(r)?'':' no'),(met(r)?'✓ ':'✗ ')+reqText(r));c.append(ch)}p.append(c)}
- const opens=ALL.filter(o=>{if(tracked(o)||M.easier(o,lvl))return false;const rq=M.reqs(o);if(!rq.some(r=>r.any?r.any.some(x=>x[0]===k):r[0]===k))return false;return rq.every(r=>met(r)||(r.any?r.any.some(x=>x[0]===k):r[0]===k))}).slice(0,8);
- if(opens.length){p.append(el('h3',null,s.level>=3?'This opens up':'Get this to Most times to open'));const c=el('div','chips');for(const o of opens){const b=el('button','chip',M.name(o));b.style.border='0';b.style.cursor='pointer';b.onclick=()=>openSheet(o);c.append(b)}p.append(c)}
- p.append(el('h3',null,'Set the level yourself'));const sel=el('select');const o0=el('option',null,'Never done it');o0.value='-1';sel.append(o0);LEVELS.forEach((L,i)=>{const o=el('option',null,L);o.value=i;sel.append(o)});sel.value=String(S.cells[k]?.m??(s.level>=0?s.level:-1));
- sel.onchange=()=>{const v=+sel.value;if(v<0){if(S.cells[k]){delete S.cells[k].m;delete S.cells[k].mAt;if(!(S.cells[k].log||[]).length)delete S.cells[k]}}else{S.cells[k]=S.cells[k]||{};S.cells[k].m=v;S.cells[k].mAt=today()}save();paintAll();openSheet(k)};p.append(sel);
- const nx=el('label','row');nx.style.marginTop='12px';const cb=el('input');cb.type='checkbox';cb.style.width='22px';cb.style.height='22px';cb.checked=S.skip.includes(k);cb.onchange=()=>{S.skip=cb.checked?[...new Set([...S.skip,k])]:S.skip.filter(x=>x!==k);save();paintAll()};nx.append(cb,el('span',null,'Not interested, never suggest it'));p.append(nx);
- p.append(el('p','note','With 5 or more logged tries, the level follows your land rate. Setting it here overrides that until you log again.'));
- $('sheet').hidden=false}
-function closeSheet(){const k=sheetKey;$('sheet').hidden=true;sheetKey=null;if(k&&slotShown.includes(k)&&tracked(k))paintNext()}
+
+
 $('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet()};
 
 // ---------- tricks grid ----------
 let view='flat',stance='reg';
 seg('view',()=>view,v=>{view=v;paintGrid()});
-function cellBtn(k){const s=st(k);const b=el('button','cell');if(s.level>=0){b.classList.add('c'+s.level);b.textContent=SHORT[s.level];if(s.rusty)b.classList.add('r')}else if(isReady(k)){b.classList.add('ready');b.textContent='Never'}else{b.classList.add('locked');b.textContent='Never'}
- b.setAttribute('aria-label',`${M.name(k)}: ${s.level>=0?LEVELS[s.level]:isReady(k)?'ready to learn':'not unlocked'}`);holdPick(b,k);return b}
+
 function setLevel(k,v){if(v<0){if(S.cells[k]){delete S.cells[k].m;delete S.cells[k].mAt;if(!(S.cells[k].log||[]).length&&k[0]!=='x')delete S.cells[k];else if(k[0]==='x')S.cells[k].m=-1}}else{S.cells[k]=S.cells[k]||{};S.cells[k].m=v;S.cells[k].mAt=today()}save()}
-function levelRow(k,done){const row=el('div','lvpick');const cur=st(k).level;[[-1,'Never'],[0,'Learning'],[1,'Once'],[2,'Some'],[3,'Most'],[4,'Locked']].forEach(([v,n])=>{const b=el('button','cell '+(v<0?'locked':'c'+v),n);b.type='button';if(v===cur)b.classList.add('cur');b.onclick=e=>{e.stopPropagation();setLevel(k,v);done&&done(v)};row.append(b)});return row}
+
 let popEl=null;function closePop(){if(popEl){popEl.remove();popEl=null}}
 function showPop(b,k){closePop();const p=el('div','lvpop');p.append(el('div','lvt',M.name(k)),levelRow(k,v=>{closePop();paintAll();toast(`${M.name(k)}: ${v<0?'never':LEVELS[v].toLowerCase()}`)}));document.body.append(p);
  const r=b.getBoundingClientRect(),w=Math.min(360,innerWidth-16);p.style.width=w+'px';p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';const h=p.offsetHeight;p.style.top=(r.top-h-8>8?r.top-h-8:r.bottom+8)+'px';popEl=p;
@@ -112,16 +94,8 @@ function holdPick(b,k){let t=null,x0=0,y0=0,held=false;
  b.addEventListener('pointerup',stop);b.addEventListener('pointercancel',stop);b.addEventListener('pointerleave',stop);
  b.addEventListener('contextmenu',e=>e.preventDefault());
  b.addEventListener('click',e=>{if(held){e.preventDefault();held=false;return}openSheet(k)})}
-function table(cols,rows){const t=el('table','grid');const hr=el('tr');hr.append(el('th',null,''));for(const c of cols)hr.append(el('th',null,c));t.append(hr);for(const[label,keys]of rows){const tr=el('tr');tr.append(el('td',null,label));for(const k of keys){const td=el('td');td.append(cellBtn(k));tr.append(td)}t.append(tr)}return t}
-function paintGrid(){const o=$('gridOut');o.textContent='';const sr=$('stanceRow');sr.textContent='';
- if(view==='flat'){o.append(table(M.STANCES.map(s=>s[1]),M.AIR.map(a=>[a[1],M.STANCES.map(([s])=>`a|${s}|${a[0]}|flat`)])))}
- else if(view==='places'){const sg=el('div','seg');sg.style.setProperty('--n',4);for(const[s,n]of M.STANCES){const b=el('button',null,n);b.setAttribute('aria-pressed',s===stance);b.onclick=()=>{stance=s;paintGrid()};sg.append(b)}sr.append(sg);
-  const rows=M.AIR.filter(a=>a[3]<4).map(a=>[a[1],['drop','stairs','qp'].map(p=>`a|${stance}|${a[0]}|${p}`)]);o.append(table(['Curb or drop','Stairs or gap','Bank or QP'],rows))}
- else if(view==='grinds'){o.append(table(['Curb','Ledge','Bar','Rail','Coping'],M.GRIND.map(g=>[g[1],M.GRIND_PLACES.map(([p])=>`g|${g[0]}|${p}`)])));
-  const outs=ALL.filter(k=>k[0]==='c'&&(tracked(k)||isReady(k)));if(outs.length){o.append(el('h3',null,'Out tricks'));o.append(table(['Level'],outs.map(k=>[M.name(k),[k]])))}}
- else{const groups=[['Manuals','manual','flat'],['Flat ground slides','flat','flat'],['Walls, poles and curbs','street','street'],['Footplants and no-complies','oldschool','oldschool'],['Transition','trans','trans'],['Freestyle','freestyle','freestyle']];
-  for(const[t,c,sty]of groups){const rows=M.OTHER.filter(x=>x[2]===c).map(x=>[x[1],['o|'+x[0]]]);const own=customs(c==='flat'?'flatslide':c);for(const k of own)rows.push([M.name(k),[k]]);const tb=table(['Level'],rows);if(S.less.includes(sty)){const d=el('details','more');d.append(el('summary',null,t+' (you see less of this)'),tb);o.append(d)}else{o.append(el('h3',null,t),tb)}}}
- if(view!=='other'){const own=customs(view);if(own.length){o.append(el('h3',null,'Your own'));o.append(table(['Level'],own.map(k=>[M.name(k),[k]])))}}}
+
+
 // where a trick you typed yourself belongs, from its words
 function customCat(k){const t=M.name(k).toLowerCase();
  if(/grind|slide|smith|feeble|crook|5-?0|board|lip|blunt|salad|suski|willy|hurricane/.test(t)&&!/powerslide/.test(t))return 'grinds';
@@ -140,26 +114,13 @@ function paintSummary(){const s=$('summary');s.textContent='';const ks=keysAll()
 $('addForm').onsubmit=e=>{e.preventDefault();const v=$('newTrick').value.trim();if(!v)return;const k=M.parse(v)||('x|'+v);S.cells[k]=S.cells[k]||{};$('newTrick').value='';save();paintAll();openSheet(k)};
 
 // ---------- session ----------
-function paintSession(){const ul=$('sessList');ul.textContent='';if(S.session.d!==today())S.session={d:today(),keys:[]};if(typeof paintPlan==='function')paintPlan();
- if(!S.session.keys.length)ul.append(el('p','note','Nothing here yet. Tap Try it on a pick in Next trick, or tap any trick in My tricks. Then log every try here.'));
- for(const k of S.session.keys){const li=el('li');const top=el('div','top');const n=el('div');const h=el('h3',null,M.name(k));h.style.cursor='pointer';h.onclick=()=>openSheet(k);n.append(h,lvChip(k));
-  const x=el('button','x','×');x.setAttribute('aria-label','Remove '+M.name(k));x.onclick=()=>{S.session.keys=S.session.keys.filter(y=>y!==k);save();paintSession()};top.append(n,x);li.append(top);li.append(logbar(k,true));ul.append(li)}}
-function paintDaily(){const o=$('daily');o.textContent='';if(!S.daily||S.daily.d!==today()){const r=ready().filter(interesting).filter(liked);if(!r.length){return}let h=0;for(const ch of today())h=(h*31+ch.charCodeAt(0))>>>0;S.daily={d:today(),key:r[h%r.length],done:false};save()}
- const d=el('div','daily'+(S.daily.done?' done':''));const t=el('div');t.append(el('div','tag',S.daily.done?'Daily challenge done':'Daily challenge · +150 XP'),el('h3',null,M.name(S.daily.key)));d.append(t);
- if(!S.daily.done){const b=el('button','ghost small','+ Session');b.style.color='inherit';b.style.borderColor='currentColor';b.style.flex='none';b.onclick=()=>addToSession(S.daily.key);d.append(b)}o.append(d)}
+
+
 
 // plan: built around the tricks in your session. Warm-ups use the moves inside those tricks, in the same stance.
-function stepsPanel(k){const d=el('details','more');d.append(el('summary',null,'How to build it'));{const cb=el('button','ghost small coachgo','Film a try, get coached');cb.type='button';cb.onclick=e=>{e.stopPropagation();closeSheet&&!$('sheet').hidden&&closeSheet();$('coachTrick').value=M.name(k);showTab('coach');setTimeout(()=>$('coachH').scrollIntoView({behavior:'smooth'}),80)};d.append(cb)}const tt=el('div','tiptape');tt.append(el('span',null,'Trick tip'),el('b',null,M.name(k)));d.append(tt);if(M.breakdown(k,met).length>1)d.append(el('h4','lh','Build up to it'),buildList(k));d.append(lessonBlock(k));const bd=M.body(k);if(bd){d.append(el('h4','lh','What your body does'));d.append(el('p','sub',bd))}return d}
-function feetBlock(k){if(!window.SkateFeet||!window.FEET_CHECKED||!FEET_CHECKED.has(k.split('|')[0]==='a'?k.split('|')[2]:k))return null;const g=!!S.goofy;const sv=SkateFeet.svg(k,M,g);if(!sv)return null;const w=el('div','feet');
- const hd=el('div','feethd');hd.append(el('h4','lh','Where your feet go'));const t=el('button','ftog',g?'Goofy ⇄':'Regular ⇄');t.type='button';t.setAttribute('aria-label','Switch between regular and goofy');
- t.onclick=e=>{e.stopPropagation();S.goofy=!S.goofy;save();const nw=feetBlock(k);if(nw)w.replaceWith(nw)};hd.append(t);w.append(hd);
- const pic=el('div','feetpic');pic.innerHTML=sv;w.append(pic);const cap=el('p','feetcap');cap.append(el('span','fkey b','B'),' back foot  ',el('span','fkey f','F'),' front foot  ',el('span','fkey p','◌'),' pops.  '+SkateFeet.caption(k,g));w.append(cap);return w}
-function lessonBlock(k){const f=document.createDocumentFragment();const L=window.SkateLessons&&SkateLessons.lesson(k);if(!L)return f;
- const fd=feetBlock(k);if(fd)f.append(fd);else if(window.SkateFeet&&k[0]!=='x')f.append(el('p','note','Foot picture not shown: this trick hasn\'t been checked against a real trick tip yet.'));
- f.append(el('h4','lh','How to do it'));if(!L.checked){const n=el('p','note nolesson');n.append(el('b',null,'No full lesson yet. '),'We couldn\u2019t find a trick tip detailed enough to write real steps for this one, so we\u2019re not showing guesses.');f.append(n);if(L.def){const d=el('p','sub defn');d.append(el('b',null,'What it is: '),L.def[0]+' ',el('small','psrc',L.def[1]));f.append(d)}f.append(el('p','sub','Use the building blocks above, and film a try with Coach cam for general feedback.'));return f}const ol=el('ol','steps');for(const[t,d]of L.stages){const li=el('li');li.append(el('b',null,t),el('span',null,d));ol.append(li)}f.append(ol);
- if(L.probs&&L.probs.length){f.append(el('h4','lh','If it goes wrong'));const ul=el('ul','fixes probs');for(const[see,why,fix,src]of L.probs){const li=el('li');li.append(el('b',null,see));if(why){const w=el('span','pwhy');w.append(el('i',null,'Why: '),why);li.append(w)}const fx=el('span','pfix');fx.append(el('i',null,'Fix: '),fix);li.append(fx,el('small','psrc',src));ul.append(li)}f.append(ul)}
- 
- if(L.check){const c=el('p','gotit');c.append(el('b',null,'You\u2019ve got it when '),L.check.charAt(0).toLowerCase()+L.check.slice(1));f.append(c)}return f}
+
+
+
 function buildList(k){const ol=el('ol','line');for(const x of M.breakdown(k,met)){const li=el('li');const t=el('b',null,x.t);li.append(t);const own=x.k&&x.k!==k&&lvl(x.k)>=3;if(x.k&&x.k!==k){li.append(' ',lvChip(x.k))}if(x.d&&!(own&&x.d.startsWith('If it feels shaky')))li.append(el('div','sub',x.d));ol.append(li)}return ol}
 // ---- session plan: built once, then yours to edit. Saved with today's session. ----
 function buildPlan(){const t0=today();let targets=S.session.keys.filter(k=>!k.startsWith('x|')).slice(0,2);let note='';
@@ -171,7 +132,7 @@ function buildPlan(){const t0=today();let targets=S.session.keys.filter(k=>!k.st
  if(weak.length)P.push({t:'Shore up the weak part',w:'Inside today\'s trick but not solid yet. The whole trick is only as good as this part.',n:'10 tries each before the full trick.',keys:weak});
  const close=keysAll().filter(k=>{const lg=(S.cells[k]?.log||[]);const d=lg.length?lg.at(-1)[0]:null;if(!d||d===t0)return false;const day=lg.filter(e=>e[0]===d);return day.some(e=>e[1]===1)&&!day.some(e=>e[1]===2)}).filter(k=>!targets.includes(k)).slice(0,1);
  if(close.length)P.push({t:'Sleep on it',w:'You got close on this last time. Skills often settle overnight.',n:'5 tries.',keys:close});
- for(const k of targets)P.push({t:'Go for it',w:'From what you can do to the full trick, one change at a time. Open Steps for the build-up.',n:'10 tries in a row. Log every one.',keys:[k],main:true});
+ for(const k of targets)P.push({t:'Go for it',w:'From what you can do to the full trick, one change at a time. Tap the trick for its steps.',n:'10 tries in a row. Log every one.',keys:[k],main:true});
  const mix=[];for(const k of targets){const pr=M.parts(k).filter(x=>lvl(x)>=2);for(const x of pr){mix.push(x,k)}if(!pr.length)mix.push(k)}
  if(mix.length>=3)P.push({t:'Mix round',w:'Switching between the trick and its parts makes it stick better than the same thing over and over.',n:'One try each in this order. Go round 3 times.',keys:[...new Set(mix)]});
  const pool=keysAll().filter(k=>lvl(k)===4&&!targets.includes(k)&&!/\|ollie\|/.test(k)&&k.endsWith('|flat'));const sameFam=pool.filter(k=>targets.some(t=>famOf(t)&&famOf(t)===famOf(k)&&k.split('|')[1]===t.split('|')[1]));const fam=sameFam.length?sameFam:pool.filter(k=>targets.some(t=>M.moves(t).includes(k)));
@@ -180,25 +141,7 @@ function buildPlan(){const t0=today();let targets=S.session.keys.filter(k=>!k.st
 function swapFor(k,taken){const c=keysAll().filter(x=>x!==k&&!taken.includes(x)&&!x.startsWith('x|')&&M.cat(x)===M.cat(k)&&(lvl(x)>=2||isReady(x))&&liked(x)&&!S.skip.includes(x));
  if(!c.length)return null;c.sort((a,b)=>Math.abs(M.diff(a)-M.diff(k))-Math.abs(M.diff(b)-M.diff(k)));const top=c.slice(0,6);return top[Math.floor(Math.random()*top.length)]}
 function savePlan(){save();paintPlan()}
-function paintPlan(){const o=$('planOut'),b=$('planBtn');o.textContent='';const pl=S.session.plan;
- b.textContent=!pl?'Plan my session':pl.open?'Hide plan':'Show my plan';b.setAttribute('aria-expanded',!!(pl&&pl.open));
- if(!pl||!pl.open)return;
- const bar=el('div','planbar');const nw=el('button','ghost small','New plan');nw.type='button';nw.onclick=()=>{if(confirmNew()){const p=buildPlan();if(p){S.session.plan=p;savePlan()}}};
- const all=el('button','ghost small','Add all to session');all.type='button';all.onclick=()=>{for(const st of pl.steps)for(const k of st.keys)if(!k.startsWith('x|'))addToSession(k);toast('Added to today\u2019s session')};bar.append(nw,all);o.append(bar);
- if(pl.note)o.append(el('p','note',pl.note));
- pl.steps.forEach((stp,si)=>{const c=el('div','card planstep'+(stp.main?' main':''));const hd=el('div','pshead');hd.append(el('span','tag',`Step ${si+1}`));
-  const rm=el('button','x','×');rm.type='button';rm.setAttribute('aria-label','Remove this step');rm.onclick=()=>{pl.steps.splice(si,1);savePlan()};hd.append(rm);c.append(hd,el('h3',null,stp.t));if(stp.w)c.append(el('p','why',stp.w));
-  if(stp.items){const ol=el('ol','line');for(const t of stp.items)ol.append(el('li',null,t));c.append(ol)}
-  if(stp.keys.length||!stp.items){const ul=el('ul','prows');stp.keys.forEach((k,ki)=>{const li=el('li');const top=el('div','prow');const nm=el('button','pname',M.name(k));nm.type='button';nm.onclick=()=>openSheet(k);
-    const tools=el('div','ptools');const mk=(lab,aria,fn,dis)=>{const x=el('button','pt',lab);x.type='button';x.setAttribute('aria-label',aria);x.disabled=!!dis;x.onclick=fn;tools.append(x)};
-    mk('↑','Move up',()=>{[stp.keys[ki-1],stp.keys[ki]]=[stp.keys[ki],stp.keys[ki-1]];savePlan()},ki===0);
-    mk('↓','Move down',()=>{[stp.keys[ki+1],stp.keys[ki]]=[stp.keys[ki],stp.keys[ki+1]];savePlan()},ki===stp.keys.length-1);
-    mk('⇄','Swap for a similar trick',()=>{const n=swapFor(k,stp.keys);if(!n){toast('No similar trick to swap in');return}stp.keys[ki]=n;savePlan()});
-    mk('×','Remove',()=>{stp.keys.splice(ki,1);savePlan()});
-    top.append(nm,lvChip(k),tools);li.append(top,logbar(k,true));ul.append(li)});c.append(ul);
-   const af=el('form','padd');const inp=el('input');inp.placeholder='+ add a trick';inp.setAttribute('list','coachList');inp.setAttribute('aria-label','Add a trick to this step');const go=el('button','ghost small','Add');af.append(inp,go);
-   af.onsubmit=e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;const k=M.parse(t)||('x|'+t.toLowerCase());if(k.startsWith('x|')&&!S.cells[k]){S.cells[k]={m:-1}}if(!stp.keys.includes(k))stp.keys.push(k);savePlan()};c.append(af)}
-  if(stp.n)c.append(el('p','pnote',stp.n));o.append(c)})}
+
 function confirmNew(){const pl=S.session.plan;if(!pl)return true;const b=$('planOut').querySelector('.planbar .ghost');if(b&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again: replaces your edits';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='New plan'}},3000);return false}return true}
 $('planBtn').onclick=()=>{const pl=S.session.plan;if(pl){pl.open=!pl.open;savePlan();return}coachInit();const p=buildPlan();if(!p){$('planOut').textContent='';$('planOut').append(el('p','note','Add a trick to your session first.'));return}S.session.plan=p;savePlan();$('planOut').firstChild&&$('planOut').firstChild.scrollIntoView({behavior:'smooth',block:'start'})};
 
@@ -217,36 +160,6 @@ function slotList(i){const r=ready().filter(k=>i<2||liked(k)||Math.random()<.1);
  return r.filter(k=>(!famOf(k)||!k.endsWith('|flat'))&&famOf(k)!==top&&interesting(k)).sort(()=>Math.random()-.5)}
 // when the opposite side has nothing ready, build it up: the weakest foundation trick in that family
 function buildUp(f){const base=FAM[f][0];const k=`a|reg|${base}|flat`;const l=lvl(k);if(l>=3){const n=FAM[f].map(b=>`a|reg|${b}|flat`).find(x=>lvl(x)>=0&&lvl(x)<3);return n||null}return k}
-let slotIdx=[0,0,0],slotShown=[null,null,null];
-function slotWhy(i){const top=strongest();return i===0?`Next step · ${FAMN[top]} tricks`:i===1?`The other side · ${FAMN[OPP[top]]} tricks`:'Something different'}
-const SLOTC=['#e8341c','#1d3fbf','#1f7a3f'];
-function pickShell(i,tag){const c=el('div','card pk');c.style.setProperty('--c',SLOTC[i]);const t=el('div','tag');t.append(el('b',null,'Clip 0'+(i+1)),el('span',null,tag));c.append(t);
- return c}
-function slotCard(i){const list=slotList(i);let k=list.length?list[slotIdx[i]%list.length]:null;
- if(!k&&i===1){const f=OPP[strongest()],b=buildUp(f);if(b){slotShown[i]=b;return buildCard(b,f)}}
- if(!k){const c=pickShell(i,slotWhy(i));c.append(el('p','sub','Nothing ready here yet. Log some tries and this fills up.'));slotShown[i]=null;return c}
- slotShown[i]=k;return nextCard(k,i)}
-function buildCard(k,f){const c=pickShell(1,`The other side · ${FAMN[f]} tricks`);const opens=ALL.filter(o=>!tracked(o)&&famOf(o)===f&&o.endsWith('|flat')&&o.split('|')[2]!==k.split('|')[2]&&M.reqs(o).some(r=>!r.any&&r[0]===k)).map(M.name);
- c.append(el('h3',null,`Level up ${M.name(k).toLowerCase()}`),el('p','sub',`It's at ${lvl(k)>=0?LEVELS[lvl(k)].toLowerCase():'never'}. Get it to most times and it opens ${opens.length?opens.slice(0,3).join(', ').toLowerCase():'this whole family'}.`));
- c.append(stepsPanel(k));c.append(actRow(c,k,1));return c}
-const blocksText=k=>M.reqs(k).map(r=>r.any?M.name(r.any.find(met)?.[0]||r.any[0][0]):M.name(r[0])).join(' + ');
-const ICO={no:'<path d="M6 6l12 12M18 6L6 18"/>',re:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',yes:'<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9z"/>',how:'<path d="M5 6h14M5 12h10M5 18h6"/>'};
-function ctlBtn(cls,ico,label){const b=el('button','cb '+cls);b.type='button';if(ico)b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ico+'</svg>';b.append(el('span',null,label));b.setAttribute('aria-label',label);return b}
-function actRow(c,k,i){const a=el('div','ctl');const no=ctlBtn('',ICO.no,'Nope'),re=ctlBtn('',ICO.re,'Swap'),add=ctlBtn('tog',null,''),yes=ctlBtn('',ICO.yes,'Got it'),how=ctlBtn('',ICO.how,'Steps');
- const paintAdd=()=>{const on=S.session.keys.includes(k);add.classList.toggle('on',on);add.setAttribute('aria-pressed',on);add.querySelector('span').textContent=on?'In sesh':'Add to sesh';add.setAttribute('aria-label',on?'In your sesh, tap to remove':'Add to sesh')};paintAdd();
- add.onclick=()=>{if(S.session.keys.includes(k)){removeFromSession(k);toast('Taken out of your sesh')}else{addToSession(k);toast('Added to your sesh')}paintAdd()};
- re.onclick=()=>{slotIdx[i]++;refill(c,i)};
- how.onclick=()=>{const d=c.querySelector('details');if(d){d.open=!d.open;how.classList.toggle('on',d.open)}};if(!c.querySelector('details')&&!M.breakdown(k,met).length)how.disabled=true;
- yes.onclick=()=>{const q=el('div','acts3');const done=v=>{S.cells[k]=S.cells[k]||{};S.cells[k].m=v;S.cells[k].mAt=today();save();paintAll();toast(`${M.name(k)} saved as ${LEVELS[v].toLowerCase()}`);refill(c,i)};
-  for(const[v,t]of[[1,'Landed once'],[2,'Sometimes'],[4,'Locked']]){const b=el('button',v===2?'pri':null,t);b.onclick=()=>done(v);q.append(b)}
-  const hint=el('p','sub ctr','How well do you land it?');a.replaceWith(hint,q)};
- no.onclick=()=>{if(!S.skip.includes(k))S.skip.push(k);save();toast('Won\'t suggest that again');refill(c,i)};a.append(no,re,add,yes,how);return a}
-function nextCard(k,i){const c=pickShell(i,slotWhy(i));c.append(el('h3',null,M.name(k)));const b=blocksText(k);if(b)c.append(el('p','sub','Builds on '+b.toLowerCase()));
- const cu=M.cue(k);if(cu&&cu!=='commit and ride away')c.append(el('p','sub','Tip: '+cu));
- c.append(stepsPanel(k));
- c.append(actRow(c,k,i));return c}
-function refill(card,i){card.replaceWith(slotCard(i));paintUnlock()}
-function paintNext(){const o=$('nextOut');o.textContent='';for(let i=0;i<3;i++)o.append(slotCard(i));paintUnlock()}
 function unlockers(){const m={};for(const k of ALL){if(tracked(k)||S.skip.includes(k))continue;const miss=M.reqs(k).filter(r=>!met(r));if(miss.length===1&&!miss[0].any){const id=miss[0][0]+'#'+miss[0][1];(m[id]=m[id]||[]).push(k)}}
  return Object.entries(m).map(([id,v])=>{const[k,min]=id.split('#');return{k,min:+min,opens:v}}).sort((a,b)=>b.opens.length-a.opens.length)}
 function paintUnlock(){const u=$('unlock');u.textContent='';const list=unlockers().slice(0,2);if(!list.length)return;const d=el('details','more');d.append(el('summary',null,'What would unlock the most'));u.append(d);const ux=d;
@@ -256,12 +169,12 @@ function paintUnlock(){const u=$('unlock');u.textContent='';const list=unlockers
 let G=null;
 const flatOwned=()=>keysAll().filter(k=>lvl(k)>=2&&(k.startsWith('a|')&&k.endsWith('|flat')||['o|manual','o|nocomply','o|boneless','o|nose-manual'].includes(k)));
 function newGame(){G={you:0,app:0,phase:'appSet',trick:null,msg:'The app sets first.'};appSet()}
-function appSet(){const pool=flatOwned();if(!pool.length){G.msg='Add a few flat tricks to your book first.';return paintSkate()}
+function appSet(){const pool=flatOwned();if(!pool.length){G.msg='Set a few flat tricks to Sometimes or better in My tricks first.';return paintSkate()}
  const w=pool.map(k=>[k,lvl(k)===3?3:lvl(k)===2?2:1]);let r=Math.random()*w.reduce((a,b)=>a+b[1],0);let k=pool[0];for(const[x,ww]of w){r-=ww;if(r<=0){k=x;break}}
  G.trick=k;if(Math.random()<Math.max(.35,.92-.09*M.diff(k))){G.phase='youMatch';G.msg=`The app landed ${M.name(k)}. Match it.`}else{G.phase='youSet';G.msg=`The app bailed on ${M.name(k)}. Your turn to set.`}paintSkate()}
 function letters(n){const w=el('div','letters');'SKATE'.split('').forEach((c,i)=>w.append(el('span',i<n?'on':null,c)));return w}
 function endCheck(){if(G.you>=5){G.phase='over';G.msg='S.K.A.T.E. The app wins this one. Run it back.';return true}if(G.app>=5){G.phase='over';G.msg='You win!';S.games=(S.games||0)+1;addXp(100,'You beat the app!');return true}return false}
-function paintSkate(){const c=$('skate');c.textContent='';if(!G){c.append(el('p',null,'Classic game of S.K.A.T.E. The app calls tricks from your own book, picking ones you land sometimes or most times. Your tries are logged too.'));const b=el('button','go','Start a game');b.onclick=newGame;c.append(b);return}
+function paintSkate(){const c=$('skate');c.textContent='';if(!G){c.append(el('p',null,'Classic game of S.K.A.T.E. The app calls tricks you already land. Your tries are logged too.'));const b=el('button','go','Start a game');b.onclick=newGame;c.append(b);return}
  const v=el('div','versus');const a=el('div'),b=el('div');a.append(el('b',null,'You'),letters(G.you));b.append(el('b',null,'App'),letters(G.app));v.append(a,b);c.append(v,el('h3',null,G.msg));
  if(G.phase==='youMatch'){c.append(cueRow(M.cue(G.trick)));const r=el('div','acts');const L=el('button','go','✓ I landed it'),X=el('button','ghost','✗ Missed');L.style.width='auto';L.onclick=()=>{log(G.trick,2);G.phase='youSet';G.msg='Matched. Your turn to set.';paintSkate()};X.onclick=()=>{log(G.trick,0);G.you++;if(!endCheck()){G.phase='youSet';G.msg=`You get a letter. Your turn to set.`}paintSkate()};r.append(L,X);c.append(r)}
  else if(G.phase==='youSet'){const sel=el('select');sel.setAttribute('aria-label','Your trick');for(const k of flatOwned().sort((x,y)=>lvl(y)-lvl(x))){const o=el('option',null,`${M.name(k)} (${LEVELS[lvl(k)]})`);o.value=k;sel.append(o)}c.append(sel);
@@ -271,9 +184,6 @@ function paintSkate(){const c=$('skate');c.textContent='';if(!G){c.append(el('p'
  else if(G.phase==='next'){const b=el('button','go','App sets next');b.onclick=appSet;c.append(b)}
  else if(G.phase==='over'){const b=el('button','go','New game');b.onclick=newGame;c.append(b)}}
 
-// dice + games
-let diceKey=null;
-function showTrick(){const r=rarely(ready().filter(interesting));if(!r.length){$('diceTxt').textContent='Nothing ready';$('diceSub').textContent='Get a few more tricks to Most times and roll again.';diceKey=null;return false}diceKey=r[Math.floor(Math.random()*r.length)];$('diceTxt').textContent=M.name(diceKey);$('diceSub').textContent=`You have: ${M.reqs(diceKey).map(reqText).join(', ')}`;$('diceAdd').hidden=false;return true};
 // lines: built the way skaters build them. Open with a smooth setup you own, push, keep the tricks you land most times in the middle,
 // finish on your hardest trick (the ender). Every trick starts in the stance the last one left you in, and no trick repeats.
 const baseOf=k=>{const p=k.split('|');return p[0]==='a'?p[2]:p[0]==='c'?p[1]:p[1]};
@@ -290,25 +200,6 @@ function makeLine(){const ok=k=>liked(k)&&!S.skip.includes(k);const pick=a=>a[Ma
    if(!c.length){fail=true;break}line.push(pick(c))}
   if(!fail)return line}
  return null}
-function showLine(){const line=makeLine();const tx=$('diceTxt'),sub=$('diceSub');
- if(!line){tx.textContent='No line fits yet';sub.textContent='Lock a few more tricks, on flat and on an obstacle, then roll again.';diceKey=null;return false}
- tx.textContent='';const ol=el('ol','dline');line.forEach((k,i)=>{const li=el('li');const role=i===0?'Setup':i===line.length-1?'Ender':'Then';li.append(el('span','role',role),el('b',null,M.name(k)));const rw=M.rideAway(k);if(rw!=='regular'&&i<line.length-1)li.append(el('span','ride','rides away '+rw));ol.append(li)});tx.append(ol);
- sub.textContent='Push between tricks and keep your speed. Your hardest trick goes last.';diceKey=line;$('diceAdd').hidden=false;return true};
-let diceKind='trick',rolling=false;
-function rollDice(kind){if(rolling)return;diceKind=kind||diceKind;const d=$('dice'),tx=$('diceTxt'),sub=$('diceSub');closeDicePick();$('diceHow').hidden=true;
- const finish=()=>{const ok=diceKind==='line'?showLine():showTrick();$('diceHow').hidden=!ok||!diceKey;d.classList.remove('rolling');d.classList.add('landed');setTimeout(()=>d.classList.remove('landed'),500);rolling=false};
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('fadeq');setTimeout(()=>{d.classList.remove('fadeq');finish()},150);return}
- rolling=true;d.classList.add('rolling');sub.textContent='rolling…';const pool=keysAll().filter(k=>liked(k));let n=0;const steps=14;
- const tick=()=>{tx.textContent=pool.length?M.name(pool[Math.floor(Math.random()*pool.length)]):'…';n++;if(n<steps)setTimeout(tick,30+n*n*0.9);else finish()};tick()}
-$('rollNew').onclick=()=>rollDice('trick');$('rollLine').onclick=()=>rollDice('line');
-$('dice').onclick=e=>{if(e.target.closest('#diceHow,.dicepick'))return;rollDice()};
-$('dice').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target===$('dice')){e.preventDefault();rollDice()}};
-function closeDicePick(){document.querySelector('.dicepick')?.remove()}
-function openHow(k){openSheet(k);setTimeout(()=>{const h=[...$('sheetPan').querySelectorAll('h4.lh')][0];if(h)h.scrollIntoView({behavior:'smooth',block:'start'})},350)}
-$('diceHow').onclick=e=>{e.stopPropagation();if(!diceKey)return;if(!Array.isArray(diceKey)){openHow(diceKey);return}
- if(document.querySelector('.dicepick')){closeDicePick();return}const m=el('div','dicepick');m.append(el('span','dph','Steps for which trick?'));
- diceKey.forEach(k=>{const b=el('button',null,M.name(k));b.type='button';b.onclick=ev=>{ev.stopPropagation();closeDicePick();openHow(k)};m.append(b)});$('dice').append(m)};
-$('diceAdd').onclick=()=>{if(diceKey){[].concat(diceKey).forEach(addToSession);toast('Added to your session')}};
 const GAMES=[
  ['Ten in a row','Pick a trick you land most times and try to land it 10 times in a row. Reset to zero on a miss.',()=>owned(3).length>0],
  ['Flat round','Land 5 different flat tricks in a row without repeating one.',()=>flatOwned().length>=5],
@@ -348,13 +239,234 @@ function buildLadder(){const goal=$('ladderGoal').value.trim();if(!goal)return;c
  if(!k){const d=el('div','err');d.append(el('p',null,'I don\u2019t know that trick. Name it the way it is in My tricks, like "kickflip down stairs" or "boardslide on a handrail".'));o.append(d);return}
  S.ladders.unshift({id:Date.now().toString(36),goal,rungs:ladderRungs(k,goal).map(({key,...r})=>r)});$('ladderGoal').value='';save();paintLadders()}
 function paintLadders(){const box=$('ladderList');box.textContent='';if(!S.ladders.length){box.append(el('p','note','No ladders yet.'));return}
- for(const lad of S.ladders){const c=el('div','card');const cur=lad.rungs.findIndex(x=>x.lands<3);const h=el('h3',null,lad.goal);c.append(h);if(cur===-1)c.append(el('p',null,'Ladder done. You did it.'));
+ for(const lad of S.ladders){const c=el('div','lad');const cur=lad.rungs.findIndex(x=>x.lands<3);const h=el('h3',null,lad.goal);c.append(h);if(cur===-1)c.append(el('p',null,'Ladder done. You did it.'));
   lad.rungs.forEach((g,i)=>{const r=el('div','rung'+(g.lands>=3?' done':i===cur?' now':' locked'));r.append(el('div','n',g.lands>=3?'✓':String(i+1)));const body=el('div');body.append(el('b',null,g.step));if(g.where)body.append(el('p','why',g.where));
    if(i===cur){body.append(cueRow(g.cue));const l=el('div','lands');for(let k=0;k<3;k++)l.append(el('span',k<g.lands?'f':null));const k=trackFor(g.step);
     const add=el('button','ghost small','Landed it');add.onclick=()=>{g.lands=Math.min(3,g.lands+1);log(k,2);if(g.lands===3)addXp(75,'Ladder step cleared!');paintLadders()};
     const miss=el('button','ghost small','Missed');miss.onclick=()=>log(k,0);
     l.append(el('small','note',`${g.lands} of 3`),add,miss);body.append(l)}r.append(body);c.append(r)});
   const del=el('button','ghost small','Remove ladder');del.style.marginTop='10px';del.onclick=()=>{S.ladders=S.ladders.filter(x=>x!==lad);save();paintLadders()};c.append(del);box.append(c)}}
+
+// ---------- the look: the scene behind every screen, lettering, paint, and the parts drawn on top of it ----------
+// Everything in here is about how it looks and moves. What a trick is, what counts as ready and what gets saved lives in the rest.
+const Look=(()=>{
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,B=document.body,root=document.documentElement;
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),again=e=>{e.classList.remove('play');void e.offsetWidth;e.classList.add('play')};
+ // words painted on, one letter at a time, as big as the space allows
+ function letters(e,t,max=80,min=30,lines=2){e.textContent='';e.setAttribute('aria-label',t);let n=0;t.split(' ').forEach((w,i)=>{if(i)e.append(' ');const s=el('span','wd');s.setAttribute('aria-hidden','true');for(const c of w){const l=el('span','ltr',c);l.style.setProperty('--i',n++);s.append(l)}e.append(s)});fitText(e,max,min,lines)}
+ function fitText(e,max,min,lines){if(!e.clientWidth)return;const cs=getComputedStyle(e),pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom),W=e.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);const wide=()=>Math.max(...[...e.children].map(s=>s.offsetWidth));
+  let one=max;for(;one>=46;one-=4){e.style.fontSize=one+'px';if(e.offsetHeight-pad<one*1.6&&wide()<=W)return}
+  for(let z=Math.min(max,64);z>=min;z-=3){e.style.fontSize=z+'px';if(wide()<=W&&e.offsetHeight-pad<=z*lines*1.12)return}}
+ // the sky, city and street are one place: every tab looks at another part of it
+ const CL=[[-90,70,420,.3],[230,150,480,.45],[560,60,400,.3],[860,170,520,.5],[1180,90,430,.35],[-260,260,560,.7],[430,250,640,.6],[1010,280,600,.7]];
+ const ORD=['learn','how','coach','session','tricks','play'],HOR={learn:596,how:560,coach:600,session:690,tricks:760,play:560},BASE={learn:0,coach:0,session:0,tricks:0,play:0,how:0};
+ const clouds=[...document.querySelectorAll('.cl')],city=$('city'),street=$('street'),dim=$('dim');clouds.forEach((c,i)=>c.style.width=CL[i][2]+'px');
+ let at='learn',cam=0,camV=0,my=596,myV=0,lx=0,ly=0,tx=0,ty=0,tm=0,jolt=0,H=innerHeight,scr=0,flat=0,px=innerWidth/2,py=H*.6;
+ // on anything wider than a phone the scene is blown up to fill it
+ let wideK=1;const fitScene=()=>{wideK=Math.max(1,innerWidth/760);$('scene').style.zoom=wideK};fitScene();
+ const place=()=>{const W=1500,h=my*H/wideK/844;street.style.transform=`translate3d(${-400-lx*46-cam*.09}px,${h-ly*22}px,0)`;city.style.transform=`translate3d(${-180-lx*16-cam*.035}px,${h-277-ly*16}px,0)`;
+  clouds.forEach((c,i)=>{const[x,y,w,d]=CL[i],X=((x-cam*d-tm*d*13)%W+W)%W;c.style.transform=`translate3d(${(X>W-w-60?X-W:X)-lx*42*d}px,${y-ly*26*d+Math.sin(tm*.6+i)*5}px,0)`})};
+ const setDim=()=>{dim.style.opacity=Math.max(flat,clamp(scr/320,0,1)*.74).toFixed(3);B.style.setProperty('--sc',clamp(scr/60,0,1).toFixed(2))};
+ const go=t=>{if(t===at)return;at=t;B.dataset.t=t;if(!calm)again($('cutf'));if(calm){cam=ORD.indexOf(t)*300;my=HOR[t];place()}};
+ addEventListener('scroll',()=>{if(!B.classList.contains('insheet')){scr=scrollY;setDim()}},{passive:true});
+ $('sheetPan').addEventListener('scroll',e=>{scr=e.target.scrollTop;setDim()},{passive:true});
+ addEventListener('resize',()=>{H=innerHeight;size();fitScene();if(calm)place()});
+ addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY},{capture:true,passive:true});
+ addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=e.clientY/H*2-1},{passive:true});
+ for(const v of['pointerup','pointercancel'])addEventListener(v,()=>{tx=ty=0},{passive:true});
+ // paint that flies when something lands
+ const fx=$('fx'),g=fx.getContext('2d');let bits=[];const size=()=>{fx.width=innerWidth*2;fx.height=H*2};size();
+ const hit=k=>{if(!calm)jolt=9*k};
+ const burst=(x=px,y=py,n=22)=>{if(calm)return;const a0=-1.57+(Math.random()-.5);for(let i=0;i<n*1.5;i++){const a=a0+(Math.random()-.5)*2.6,s=4+Math.random()**2*20,b=Math.random()**3;bits.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:.8+b*7,c:i%6?'#d92c1e':'#f1eee6',l:1,st:Math.random()<.45?8+Math.random()*16:999,p:[...Array(7)].map(()=>.6+Math.random()*.7)})}};
+ const paintBits=dt=>{if(!bits.length)return;g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,innerWidth,H);bits=bits.filter(b=>b.l>0&&b.y<H+40);for(const b of bits){const m=Math.hypot(b.vx,b.vy);b.st-=dt;if(b.st>0){b.vy+=.6*dt;b.vx*=.97**dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.l-=.006*dt}else{if(b.r>4)b.y+=.5*dt;b.l-=.012*dt}
+  g.globalAlpha=clamp(b.l*4,0,1);g.fillStyle=b.c;g.save();g.translate(b.x,b.y);g.rotate(Math.atan2(b.vy,b.vx));if(b.st>0)g.scale(1+m*.09,1/(1+m*.03));g.beginPath();b.p.forEach((k,i)=>{const t=i*.8976;g.lineTo(Math.cos(t)*b.r*k,Math.sin(t)*b.r*k)});g.fill();g.restore()}g.globalAlpha=1};
+ // the skater: throw them away for another trick, tap for a slow spin
+ const sk=$('sk'),man=sk.querySelector('.skm'),shade=$('shade');let sx=0,sy=0,sr=-10,vx=0,vy=0,vr=0,held=null,away=0,hx=0,hy=0,mv=0,lpx=0,fv=0,slow=0,air=0;
+ const toss=(d,then)=>{if(away)return;if(calm){then();return}away=1;vx=d*34;vy=-12;vr=d*3;setTimeout(()=>{sx=-d*innerWidth*1.4;sy=60;sr=-10-d*30;vx=vy=vr=0;away=0;then()},300)};
+ const hop=()=>{if(!calm)vy=-14};
+ sk.addEventListener('pointerdown',e=>{if(away)return;held=e.pointerId;hx=e.clientX;hy=e.clientY;mv=fv=0;lpx=hx;sk.setPointerCapture(e.pointerId)});
+ sk.addEventListener('pointermove',e=>{if(held!==e.pointerId)return;mv=Math.max(mv,Math.hypot(e.clientX-hx,e.clientY-hy));fv=e.clientX-lpx;lpx=e.clientX;sx=e.clientX-hx;sy=(e.clientY-hy)*.5;sr=-10+sx*.07;vx=vy=vr=0});
+ sk.addEventListener('pointerup',()=>{if(held===null)return;held=null;if(mv<8){if(!calm){vy=-24;vr=36;slow=1;air=1}}else if(Math.abs(sx)>110||Math.abs(fv)>14)api.onThrow?.(sx>0?1:-1)});
+ sk.addEventListener('pointercancel',()=>{held=null});
+ // the die: drag it round, let go to throw
+ const die=$('dice'),cube=$('cube'),DF=['rotateY(0)','rotateY(90deg)','rotateY(180deg)','rotateY(-90deg)','rotateX(90deg)','rotateX(-90deg)'],DR=[[0,0],[0,-90],[0,180],[0,90],[-90,0],[90,0]];let df=0,cx=0,cy=0,cxT=0,cyT=0,wx=0,wy=0,grab=null,spun=0;
+ cube.innerHTML=DF.map(f=>`<u style="transform:${f} translateZ(79px)"></u>`).join('')+DF.map((f,i)=>`<i style="transform:${f} translateZ(83px);--k:${[0,.38,.1,.3,0,.5][i]};color:${i%2?'#ee4a34':'#f4f1e8'}"></i>`).join('');
+ const faces=[...cube.querySelectorAll('i')],face=(i,t)=>{const f=faces[i],big=Math.max(...t.split(/[ -]/).map(w=>w.length));f.textContent=t;f.style.fontSize=Math.min(48,Math.floor(255/Math.max(big,4)),t.length>16?30:48)+'px'};
+ const throwDie=t=>{const was=df;while(df===was)df=Math.floor(Math.random()*6);face(df,t);faces.forEach((f,i)=>f.style.color=i!==df&&i%2?'#ee4a34':'#f4f1e8');if(calm){[cx,cy]=[cxT,cyT]=DR[df];turn();return}const near=(v,b,n)=>b+360*(Math.round((v-b)/360)+n);cxT=near(cx,DR[df][0],1);cyT=near(cy,DR[df][1],2);again($('thr'))};
+ const turn=()=>{cube.style.transform=`rotateX(${cx-20}deg) rotateY(${cy-28}deg)`};turn();
+ die.addEventListener('pointerdown',e=>{grab=[e.clientX,e.clientY,cxT,cyT];spun=0});
+ die.addEventListener('pointermove',e=>{if(!grab||!(e.buttons||e.pointerType==='touch'))return;const dx=e.clientX-grab[0];spun=Math.max(spun,Math.abs(dx));cyT=grab[3]+dx*.8;if(calm){cy=cyT;turn()}});
+ const free=()=>{if(!grab)return;grab=null;cxT=DR[df][0]+360*Math.round((cxT-DR[df][0])/360);cyT=DR[df][1]+360*Math.round((cyT-DR[df][1])/360);if(calm){cy=cyT;turn()}};for(const v of['pointerup','pointercancel','pointerleave'])die.addEventListener(v,free);
+ // one clock for all of it
+ let last=0;const tick=now=>{requestAnimationFrame(tick);const dt=Math.min(3,(now-last)/16.7||1);last=now;if(document.hidden)return;tm+=dt/60;
+  const hxx=Math.sin(tm*1.3)*.16+Math.sin(tm*3.1+1)*.07,hyy=Math.sin(tm*1.7+2)*.16+Math.sin(tm*4.3)*.06;lx+=(tx+hxx-lx)*.08*dt;ly+=(ty+hyy-ly)*.08*dt;slow=Math.max(0,slow-.013*dt);
+  if(jolt){jolt*=.86**dt;if(jolt<.3)jolt=0;const j=jolt,v=B.classList.contains('insheet')?$('sheetPan'):$(at);if(v)v.style.translate=j?`${(Math.random()-.5)*j*2}px ${(Math.random()-.5)*j*2}px`:'';lx+=(Math.random()-.5)*j*.03;ly+=(Math.random()-.5)*j*.05}
+  const goal=ORD.indexOf(at)*300;camV+=((goal-cam)*.02-camV*.2)*dt;cam+=camV*dt;myV+=((HOR[at]-my)*.03-myV*.24)*dt;my+=myV*dt;place();
+  if(at==='learn'){const q=dt*(1-.78*Math.min(1,slow*1.6));if(held===null){if(!away){vx+=(-sx*.03-vx*.16)*q;vy+=(-sy*.03-vy*.12)*q;const tr=-10+360*Math.round((sr+10)/360);vr+=((tr-sr)*.012-vr*.07)*q}sx+=vx*q;sy+=vy*q;sr+=vr*q}
+   man.style.transform=`translate3d(${sx-lx*30}px,${sy-ly*16}px,0) rotate(${sr+lx*2}deg)`;if(air&&!slow&&sy>-6&&Math.abs(vr)<4){air=0;hit(1);const r=sk.getBoundingClientRect();burst(innerWidth/2,r.bottom+60,12)}const lift=Math.max(0,-sy);shade.style.transform=`translateX(${sx-lx*40}px) scale(${Math.max(.45,1-lift/420)},1)`}
+  if(at==='play'&&(Math.abs(cxT-cx)+Math.abs(cyT-cy)+Math.abs(wx)+Math.abs(wy)>.02)){wx+=((cxT-cx)*.012-wx*.16)*dt;wy+=((cyT-cy)*.012-wy*.16)*dt;cx+=wx*dt;cy+=wy*dt;turn()}
+  paintBits(dt)};
+ B.dataset.t='learn';place();if(!calm)requestAnimationFrame(tick);
+ // boards lean away from your finger
+ $('gridOut').addEventListener('pointermove',e=>{if(calm)return;for(const b of $('gridOut').querySelectorAll('.see')){const r=b.getBoundingClientRect(),dx=r.left+r.width/2-e.clientX,dy=r.top+110-e.clientY,d=Math.hypot(dx,dy*.55),f=clamp(1-d/130,0,1)*22,p=b.querySelector('.push').style;p.setProperty('--ox',(dx/(d||1)*f).toFixed(1));p.setProperty('--oy',(dy/(d||1)*f*.5).toFixed(1))}},{passive:true});
+ for(const v of['pointerup','pointercancel','pointerleave'])$('gridOut').addEventListener(v,()=>{for(const p of $('gridOut').querySelectorAll('.push')){p.style.removeProperty('--ox');p.style.removeProperty('--oy')}});
+ const eye=new IntersectionObserver(l=>l.forEach(x=>x.target.classList.toggle('see',x.isIntersecting)),{rootMargin:'40px'});
+ const api={calm,again,letters,go,hit,burst,toss,hop,face,throwDie,eye,wasDrag:()=>{const s=spun>8;spun=0;return s},tab:()=>at,
+  open(t,d){B.classList.add('insheet');flat=d;scr=$('sheetPan').scrollTop;go('how');setDim()},
+  shut(t){B.classList.remove('insheet');flat=0;scr=scrollY;go(t);setDim()},onThrow:null};
+ return api})();
+
+// a short word in paint at the top of the screen
+let toastT=null,saidAt=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.toggle('long',t.length>18);e.hidden=false;Look.again(e);saidAt=Date.now();clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},1500+t.length*35)}
+const tabNow=()=>document.querySelector('nav [aria-selected=true]').dataset.tab;
+function showTab(t){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.tab===t);for(const s of TABS)$(s).hidden=s!==t;scrollTo(0,0);Look.go(t);
+ const h=$(t).querySelector('.ttl');if(h)Look.letters(h,h.getAttribute('aria-label')||h.textContent,56,40);
+ if(t==='learn'){freshNext();paintDaily()}if(t==='tricks')paintGrid();if(t==='play'&&!$('diceTxt').childElementCount)Look.letters($('diceTxt'),'Give it a roll',72,40);
+ if(t==='session'){const u=$('sessList');u.classList.add('in');setTimeout(()=>u.classList.remove('in'),1000)}}
+// what you feel when a try is logged
+{const count=log;log=(k,r)=>{const t=Date.now();count(k,r);if(r===2){Look.hit(1);Look.burst();if(saidAt<t)toast(['Stomped','Clean','Bolts'][(S.cells[k].l||0)%3])}}}
+
+// ---------- boards ----------
+const DECKS=[0,1,2,4,6,7,8,9,10,11,12,13],ORDER={};for(const l of[M.AIR,M.GRIND,M.OTHER])l.forEach((t,i)=>{if(!(t[0]in ORDER))ORDER[t[0]]=i});
+function deckOf(k){const p=k.split('|'),b=p[0]==='a'?p[2]:p[1];if(/bigspin/.test(b))return 5;if(b==='bs-shove')return 3;let n=ORDER[b];if(n==null){n=0;for(const c of b)n=n*31+c.charCodeAt(0)>>>0}return DECKS[n%DECKS.length]}
+function deck(n,l){const d=el('span','dk');const im=(f,c)=>{const i=el('img',c);i.src=`img/${f}.webp`;i.alt='';i.decoding='async';d.append(i);return i};im('d-wood');if(l>=0)im('d'+n,'art').style.setProperty('--l',l===4?4.5:l);if(l===4)im('d-slid');return d}
+function boardBtn(k,name,i){const s=st(k),ok=s.level<0&&isReady(k),b=el('button','bd'+(s.level>=0?'':ok?' ready':' nope'));b.type='button';b.style.setProperty('--i',i%8);b.style.setProperty('--r',[-5,4,-3,6,4,-5,3,-6][i%8]+'deg');b.dataset.k=k;
+ const sw=el('span','sway'),pu=el('span','push');pu.append(deck(deckOf(k),s.level));sw.append(pu);b.append(sw,el('span',null,name),el('small',null,s.level>=0?SHORT[s.level]:ok?'Ready to learn':'Never'));if(s.rusty)b.append(el('span','rusty','rusty'));
+ b.setAttribute('aria-label',`${M.name(k)}: ${s.level>=0?LEVELS[s.level]:ok?'ready to learn':'never'}`);holdPick(b,k);Look.eye.observe(b);return b}
+function fleet(rows){const f=el('div','fleet');rows.forEach(([n,k],i)=>f.append(boardBtn(k,n,i)));return f}
+function levelRow(k,done){const row=el('div','lvpick'),cur=st(k).level;[[-1,'Never'],[0,'Learning'],[1,'Once'],[2,'Some'],[3,'Most'],[4,'Locked']].forEach(([v,n])=>{const b=el('button',v===cur?'cur':null);b.type='button';b.append(deck(deckOf(k),v),el('span',null,n));b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',v===cur);b.onclick=e=>{e.stopPropagation();setLevel(k,v);Look.hit(v===4?1:.5);if(v===4)Look.burst();done&&done(v)};row.append(b)});return row}
+let place='drop',spot='curb';
+function pickRow(list,get,set){const r=el('div','tabrow');for(const[v,n]of list){const b=el('button',null,n);b.type='button';b.setAttribute('aria-pressed',v===get);b.onclick=()=>{set(v);paintGrid();if(!Look.calm)[...$('gridOut').querySelectorAll('.see .dk,.bd:nth-child(-n+8) .dk')].slice(0,12).forEach((d,i)=>setTimeout(()=>Look.again(d),i*45))};r.append(b)}return r}
+function paintGrid(){if($('tricks').hidden)return;const o=$('gridOut'),sr=$('stanceRow');Look.eye.disconnect();const keep=o.offsetHeight;o.style.minHeight=keep+'px';o.textContent='';sr.textContent='';
+ const stances=()=>sr.append(pickRow(M.STANCES,stance,v=>{stance=v}));
+ if(view==='flat'){stances();o.append(fleet(M.AIR.map(a=>[a[1],`a|${stance}|${a[0]}|flat`])))}
+ else if(view==='places'){sr.append(pickRow([['drop','Curb'],['stairs','Stairs or gap'],['qp','Bank or quarter']],place,v=>{place=v}));stances();o.append(fleet(M.AIR.filter(a=>a[3]<4).map(a=>[a[1],`a|${stance}|${a[0]}|${place}`])))}
+ else if(view==='grinds'){sr.append(pickRow(M.GRIND_PLACES.map(([p],i)=>[p,['Curb','Ledge','Bar','Rail','Coping'][i]]),spot,v=>{spot=v}));o.append(fleet(M.GRIND.map(g=>[g[1],`g|${g[0]}|${spot}`])));
+  const outs=ALL.filter(k=>k[0]==='c'&&(tracked(k)||isReady(k)));if(outs.length)o.append(el('h3',null,'Out tricks'),fleet(outs.map(k=>[M.name(k),k])))}
+ else for(const[t,c,sty]of[['Manuals','manual','flat'],['Flat ground slides','flat','flat'],['Walls, poles and curbs','street','street'],['Footplants and no-complies','oldschool','oldschool'],['Transition','trans','trans'],['Freestyle','freestyle','freestyle']]){
+  const f=fleet(M.OTHER.filter(x=>x[2]===c).map(x=>[x[1],'o|'+x[0]]).concat(customs(c==='flat'?'flatslide':c).map(k=>[M.name(k),k])));
+  if(S.less.includes(sty)){const d=el('details','more');d.append(el('summary',null,t+' (you see less of this)'),f);o.append(d)}else o.append(el('h3',null,t),f)}
+ if(view!=='other'){const own=customs(view);if(own.length)o.append(el('h3',null,'Your own'),fleet(own.map(k=>[M.name(k),k])))}
+ o.style.minHeight=''}
+
+// ---------- next trick: one pick at a time, three kinds ----------
+let slotIdx=[0,0,0],slotShown=[null,null,null],slot=0,build=null;
+const FAMP={heel:'heelflips',kick:'kickflips',bshove:'shove-its',fshove:'fs shove-its',fsspin:'frontside spins',bsspin:'backside spins'};
+const ICO={re:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',how:'<path d="M5 6h14M5 12h10M5 18h6"/>',back:'<path d="M15 5l-7 7 7 7"/>'};
+const svgIcon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
+function fillSlot(i){const list=slotList(i),old=slotShown[i];let k=list.length?list[slotIdx[i]%list.length]:null;if(k&&k===old&&list.length>1)k=list[(list.indexOf(k)+1)%list.length];if(i===1){build=null;if(!k){const f=OPP[strongest()],b=buildUp(f);if(b&&(tracked(b)||isReady(b))){k=b;build=f}}}
+ if(!k){const r=ready().filter(x=>!slotShown.some((y,j)=>j!==i&&y===x)&&liked(x)).sort((a,b)=>M.diff(a)-M.diff(b));if(r.length)k=r[slotIdx[i]%Math.min(r.length,8)]} // someone new still gets a first trick
+ slotShown[i]=k}
+const stale=i=>{const k=slotShown[i];return !k||S.skip.includes(k)||(i===1&&build?lvl(k)>=3:!isReady(k))};
+function freshNext(){for(let i=0;i<3;i++)if(stale(i))fillSlot(i);paintCard();paintUnlock()}
+function paintNext(){for(let i=0;i<3;i++){slotShown[i]=null;fillSlot(i)}paintCard();paintUnlock()}
+function slotWhy(i){const t=strongest(),f=famOf(slotShown[i]);if(i===2)return'Something different';if(!famScore(t)||(f!==t&&f!==OPP[t]))return i?'Another good one to start with':'A good place to start';return i?`The other side: ${FAMP[OPP[t]]}`:`Next step from your ${FAMP[t]}`}
+const blocksText=k=>M.reqs(k).map(r=>r.any?M.name(r.any.find(met)?.[0]||r.any[0][0]):M.name(r[0])).join(' + ');
+const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
+function paintCard(){const s=$('slots');s.textContent='';['Next step','Other side','Different'].forEach((n,i)=>{const b=el('button',null,n);b.type='button';b.setAttribute('aria-pressed',i===slot);b.onclick=()=>{if(i===slot)return;const d=i>slot?-1:1;slot=i;Look.toss(d,paintCard)};s.append(b)});
+ const o=$('nextOut'),k=slotShown[slot];o.textContent='';const c=el('div','pk'),h=el('h3','hand'),w=el('p','why');c.append(h,w);o.append(c);
+ if(!k){Look.letters(h,'Nothing yet',72,34);w.append(el('b',null,'Nothing is ready here'),'Log some tries or set your levels in My tricks, and this fills up.');return}
+ Look.letters(h,M.name(k),80,30);
+ if(slot===1&&build){const opens=ALL.filter(x=>!tracked(x)&&famOf(x)===build&&x.endsWith('|flat')&&x.split('|')[2]!==k.split('|')[2]&&M.reqs(x).some(r=>!r.any&&r[0]===k)).map(M.name);w.append(el('b',null,slotWhy(1)),`Get it to most times and it opens ${opens.length?opens.slice(0,2).join(' and ').toLowerCase():'this whole family'}.`)}
+ else{const cu=M.cue(k),bl=blocksText(k);w.append(el('b',null,slotWhy(slot)),cu&&cu!=='commit and ride away'?cap(cu)+(/[.!?]$/.test(cu)?'':'.'):bl?'Builds on '+bl.toLowerCase()+'.':'')}
+ const row=el('div','ctl'),cb=(ic,t,fn)=>{const b=el('button','cb');b.type='button';b.innerHTML=svgIcon(ic);b.append(el('span',null,t));b.onclick=fn;return b};
+ const add=el('button','go');add.type='button';const paintAdd=()=>{const on=S.session.keys.includes(k);add.textContent=on?'In your sesh':'Add to sesh';add.classList.toggle('alt',on);add.setAttribute('aria-pressed',on)};paintAdd();
+ add.onclick=()=>{Look.again(add);Look.hit(.7);if(S.session.keys.includes(k)){removeFromSession(k);toast('Taken out')}else{addToSession(k);toast('In your sesh');Look.burst();Look.hop()}paintAdd()};
+ row.append(cb('re','Swap',()=>swapPick(1)),add,cb('how','Steps',()=>openSheet(k)));
+ const two=el('div','two'),got=el('button','ghost','I can do it'),no=el('button','ghost','Not for me');got.type=no.type='button';
+ got.onclick=()=>{const q=el('div','how5');q.append(el('p',null,'How well do you land it?'),levelRow(k,v=>{paintAll();if(v>=0)toast(`${SHORT[v]}`);if(stale(slot))Look.toss(1,()=>{fillSlot(slot);paintCard();paintUnlock()});else paintCard()}));const b=el('button','ghost','Back');b.type='button';b.onclick=paintCard;q.append(b);row.replaceWith(q);two.remove()};
+ no.onclick=()=>{if(!S.skip.includes(k))S.skip.push(k);save();toast('Won’t suggest it again');Look.toss(-1,()=>{fillSlot(slot);paintCard();paintUnlock()})};two.append(got,no);c.append(row,two)}
+function swapPick(d){Look.toss(d,()=>{slotIdx[slot]++;fillSlot(slot);paintCard()})}
+Look.onThrow=swapPick;
+function paintDaily(){const o=$('daily');o.textContent='';if(!S.daily||S.daily.d!==today()){const r=ready().filter(interesting).filter(liked);if(!r.length)return;let h=0;for(const ch of today())h=(h*31+ch.charCodeAt(0))>>>0;S.daily={d:today(),key:r[h%r.length],done:false};save()}
+ const k=S.daily.key,d=el('div','daily'),n=el('h3','hand'),two=el('div','two');d.append(el('p','tag',S.daily.done?'Daily challenge done':'Daily challenge, +150 XP when you land it'),n);o.append(d);Look.letters(n,M.name(k),48,26);if(S.daily.done)return;
+ const b=el('button','ghost',S.session.keys.includes(k)?'In your sesh':'Add to sesh'),h=el('button','ghost','Steps');b.type=h.type='button';b.onclick=()=>{if(S.session.keys.includes(k))return;addToSession(k);b.textContent='In your sesh';toast('In your sesh');Look.burst()};h.onclick=()=>openSheet(k);two.append(b,h);d.append(two)}
+
+// ---------- session ----------
+function logbar(k,small){const w=el('div'),b=el('div','logrow'),t=(S.session.tally||{})[k],msg=t?[[t[0],'landed'],[t[1],'close'],[t[2],'missed']].filter(x=>x[0]).map(x=>x.join(' ')).join(', '):'No tries today';
+ b.append(el('span','tally',msg));for(const[c,n,r]of[['m','Miss',0],['c','Close',1],['l','Landed',2]]){const x=el('button',c,n);x.type='button';x.onclick=()=>{log(k,r);if(w.isConnected)w.replaceWith(logbar(k,small));if(r!==2){const row=document.querySelector(`[data-row="${CSS.escape(k)}"]`);row?.classList.add('shk')}};b.append(x)}w.append(b);
+ if(!small){const a=el('button','ghost');a.type='button';const p=()=>{a.textContent=S.session.keys.includes(k)?'In your sesh':'Add to sesh'};p();a.onclick=()=>{if(S.session.keys.includes(k))removeFromSession(k);else{addToSession(k);toast('In your sesh')}p()};w.append(a)}return w}
+function paintSession(){const ul=$('sessList');ul.textContent='';if(S.session.d!==today())S.session={d:today(),keys:[]};paintPlan();
+ if(!S.session.keys.length){const p=el('li','none','Nothing here yet. Add a trick from Next trick or My tricks, then log every try here.');ul.append(p)}
+ S.session.keys.forEach((k,i)=>{const li=el('li','boardrow');li.style.setProperty('--i',i);li.dataset.row=k;const l=el('div','lie'),im=el('img');im.src=`img/d${deckOf(k)}.webp`;im.alt='';const h=el('h3'),n=M.name(k),b=el('button',null,n);b.type='button';h.style.fontSize=(n.length>30?24:n.length>17?32:44)+'px';b.onclick=()=>openSheet(k);h.append(b);
+  const x=el('button','x','×');x.type='button';x.setAttribute('aria-label','Take out '+n);x.onclick=()=>removeFromSession(k);l.append(im,h,x);li.append(l,logbar(k,true));ul.append(li)})}
+function paintPlan(){const o=$('planOut'),b=$('planBtn');o.textContent='';const pl=S.session.plan;b.textContent=!pl?'Plan my session':pl.open?'Hide the plan':'Show my plan';b.classList.toggle('alt',!!(pl&&pl.open));b.setAttribute('aria-expanded',!!(pl&&pl.open));if(!pl||!pl.open)return;
+ const bar=el('div','planbar'),nw=el('button','ghost small','New plan'),all=el('button','ghost small','Add all to sesh');nw.type=all.type='button';nw.onclick=()=>{if(confirmNew()){const p=buildPlan();if(p){S.session.plan=p;savePlan()}}};
+ all.onclick=()=>{for(const s of pl.steps)for(const k of s.keys)if(!k.startsWith('x|')&&!S.session.keys.includes(k))S.session.keys.push(k);save();paintSession();toast('In your sesh')};bar.append(nw,all);o.append(bar);if(pl.note)o.append(el('p','note ctr',pl.note));
+ pl.steps.forEach((s,si)=>{const c=el('div','planstep'+(s.main?' main':'')),hd=el('div','pshead'),rm=el('button','x','×');rm.type='button';rm.setAttribute('aria-label','Remove this step');rm.onclick=()=>{pl.steps.splice(si,1);savePlan()};hd.append(el('span','num',String(si+1)),el('h3',null,s.t),rm);c.append(hd);if(s.w)c.append(el('p','why',s.w));
+  if(s.items){const ol=el('ol','line');for(const t of s.items)ol.append(el('li',null,t));c.append(ol)}
+  if(s.keys.length||!s.items){const ul=el('ul','prows');s.keys.forEach((k,ki)=>{const li=el('li');li.dataset.row=k;const top=el('div','prow'),nm=el('button','pname',M.name(k));nm.type='button';nm.append(lvChip(k));nm.onclick=()=>openSheet(k);const tools=el('div','ptools'),mk=(lab,aria,fn,dis)=>{const x=el('button','pt',lab);x.type='button';x.setAttribute('aria-label',aria);x.disabled=!!dis;x.onclick=fn;tools.append(x)};
+    if(s.keys.length>1){mk('↑','Move up',()=>{[s.keys[ki-1],s.keys[ki]]=[s.keys[ki],s.keys[ki-1]];savePlan()},ki===0);mk('↓','Move down',()=>{[s.keys[ki+1],s.keys[ki]]=[s.keys[ki],s.keys[ki+1]];savePlan()},ki===s.keys.length-1)}
+    mk('⇄','Swap for a similar trick',()=>{const n=swapFor(k,s.keys);if(!n){toast('No similar trick to swap in');return}s.keys[ki]=n;savePlan()});mk('×','Remove',()=>{s.keys.splice(ki,1);savePlan()});top.append(nm,tools);li.append(top,logbar(k,true));ul.append(li)});c.append(ul);
+   const af=el('form','padd'),inp=el('input'),go=el('button','ghost small','Add');inp.placeholder='Add a trick';inp.setAttribute('list','coachList');inp.setAttribute('aria-label','Add a trick to this step');af.append(inp,go);
+   af.onsubmit=e=>{e.preventDefault();const t=inp.value.trim();if(!t)return;const k=M.parse(t)||('x|'+t.toLowerCase());if(k.startsWith('x|')&&!S.cells[k])S.cells[k]={m:-1};if(!s.keys.includes(k))s.keys.push(k);savePlan()};c.append(af)}
+  if(s.n)c.append(el('p','pnote',s.n));o.append(c)})}
+
+// ---------- full screen: a trick, or a word with you ----------
+function sheetTop(title,back){const p=$('sheetPan');p.textContent='';const t=el('div','top'),x=el('button','x');x.type='button';x.setAttribute('aria-label',back?'Back':'Close');x.innerHTML=svgIcon('back');x.onclick=()=>closeSheet();const h=el('h2',null,title);h.style.fontSize=(title.length>34?28:title.length>20?36:46)+'px';t.append(x,h);p.append(t);return p}
+function sheet(title){sheetKey=null;const p=sheetTop(title);p.scrollTop=0;$('sheet').setAttribute('aria-label',title);$('sheet').hidden=false;Look.open(title,.62);return p}
+function closeSheet(){$('sheet').hidden=true;sheetKey=null;lessonStep=0;Look.shut(tabNow());if(tabNow()==='learn'){freshNext();paintDaily()}}
+let lessonStep=0;
+function openSheet(k){const same=sheetKey===k&&!$('sheet').hidden,y=$('sheetPan').scrollTop;if(!same)lessonStep=0;sheetKey=k;const p=sheetTop(M.name(k),true),s=st(k);$('sheet').setAttribute('aria-label',M.name(k));$('sheet').hidden=false;Look.open(k,0);
+ p.append(lessonBlock(k));p.append(logbar(k));
+ const film=el('button','ghost','Film a try, get coached');film.type='button';film.onclick=()=>{closeSheet();$('coachTrick').value=M.name(k);showTab('coach')};p.append(film);
+ p.append(el('h4','lh','How well you land it'),levelRow(k,()=>{paintAll();openSheet(k)}));if(s.level>=0)p.append(el('p','note ctr',(s.from==='tries'?'Worked out from your last tries.':'Set by you. After 5 logged tries it follows your land rate.')+(s.rusty?' It’s been a while, so it may be rusty.':'')));
+ if(s.tries){const g=el('div','stats'),box=(v,l)=>{const d=el('div');d.append(el('b',null,v),el('span',null,l));return d},ago=s.last?M.daysSince(s.last):null;g.append(box(String(s.tries),'tries'),box(String(s.lands),'landed'),box(s.rate==null?'–':Math.round(s.rate*100)+'%','of the last 20'),box(ago==null?'–':ago===0?'today':ago+'d','last land'));p.append(g)}
+ p.append(cueRow(cap(M.cue(k))));
+ if(M.breakdown(k,met).length>1)p.append(el('h4','lh','Build up to it'),buildList(k));const L=window.SkateLessons&&SkateLessons.lesson(k);p.append(wrongBlock(L));
+ const bd=M.body(k);if(bd)p.append(el('h4','lh','What your body does'),el('p','sub ctr',bd));
+ const rq=M.reqs(k);if(rq.length){const c=el('div','chips');for(const r of rq)c.append(el('span','chip'+(met(r)?'':' no'),(met(r)?'✓ ':'✗ ')+reqText(r)));p.append(el('h4','lh','Building blocks'),c)}
+ const has=r=>r.any?r.any.some(x=>x[0]===k):r[0]===k,opens=ALL.filter(o=>{if(tracked(o)||M.easier(o,lvl))return false;const q=M.reqs(o);return q.some(has)&&q.every(r=>met(r)||has(r))}).slice(0,8);
+ if(opens.length){const c=el('div','chips');for(const o of opens){const b=el('button','chip',M.name(o));b.type='button';b.onclick=()=>openSheet(o);c.append(b)}p.append(el('h4','lh',s.level>=3?'This opens up':'Land it most times to open'),c)}
+ const nx=el('label','row'),cb=el('input');cb.type='checkbox';cb.checked=S.skip.includes(k);cb.onchange=()=>{S.skip=cb.checked?[...new Set([...S.skip,k])]:S.skip.filter(x=>x!==k);save()};nx.append(cb,el('span',null,'Never suggest this one'));p.append(nx);p.scrollTop=same?y:0}
+function wrongBlock(L){const f=document.createDocumentFragment();if(!L)return f;if(L.checked&&L.probs&&L.probs.length){f.append(el('h4','lh','If it goes wrong'));const ul=el('ul','fixes probs');for(const[see,why,fix,src]of L.probs){const li=el('li');li.append(el('b',null,see));if(why){const w=el('span','pwhy');w.append(el('i',null,'Why: '),why);li.append(w)}const x=el('span','pfix');x.append(el('i',null,'Fix: '),fix);li.append(x,el('small','psrc',src));ul.append(li)}f.append(ul)}
+ if(L.checked&&L.check){const c=el('p','gotit');c.append(el('b',null,'You’ve got it when '),L.check.charAt(0).toLowerCase()+L.check.slice(1));f.append(c)}return f}
+function lessonBlock(k){const f=document.createDocumentFragment(),L=window.SkateLessons&&SkateLessons.lesson(k),fd=feetBlock(k);if(fd)f.append(fd);if(!L)return f;
+ if(!L.checked){const n=el('p','sub ctr');n.append(el('b',null,'No full lesson yet. '),'We couldn’t find a trick tip detailed enough to write real steps for this one, so we’re not showing guesses.');f.append(n);if(L.def){const d=el('p','sub ctr');d.append(el('b',null,'What it is: '),L.def[0]+' ',el('small','psrc',L.def[1]));f.append(d)}return f}
+ const box=el('div','stp'),dots=el('div','dots'+(L.stages.length>8?' many':'')),N=L.stages.length;box.setAttribute('aria-live','polite');const go=i=>{lessonStep=Math.max(0,Math.min(N-1,i));[...box.children].forEach((d,j)=>{d.classList.toggle('on',j===lessonStep);d.setAttribute('aria-hidden',j!==lessonStep)});[...dots.children].forEach((b,j)=>j===lessonStep?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));const h=box.children[lessonStep].firstChild;Look.letters(h,h.getAttribute('aria-label')||h.textContent,56,34)};
+ L.stages.forEach(([t,d],i)=>{const s=el('div');s.append(el('h3','hand',t),el('p',null,d));box.append(s);const b=el('button',null,String(i+1));b.type='button';b.setAttribute('aria-label',`Step ${i+1} of ${N}: ${t}`);b.onclick=()=>go(i);dots.append(b)});
+ let x0=null;box.onpointerdown=e=>{x0=e.clientX};box.onpointerup=e=>{if(x0!=null&&Math.abs(e.clientX-x0)>36)go(lessonStep+(e.clientX<x0?1:-1));x0=null};box.onpointercancel=()=>{x0=null};
+ f.append(box,dots);requestAnimationFrame(()=>box.isConnected&&go(Math.min(lessonStep,N-1)));return f}
+
+// the board from above. Foot spots and arrows come from feet.js; this only draws them.
+function feetBlock(k){const p=k.split('|'),base=p[0]==='a'?p[2]:k;if(!window.SkateFeet||!window.FEET_CHECKED||!FEET_CHECKED.has(base))return null;const L=SkateFeet.layout(k,M);if(!L)return null;const goofy=!!S.goofy,sta=L.st||'reg',nol=sta==='nollie',G=goofy!==(sta==='switch'),left=!G;
+ const X=x=>{let v=nol?1-x:x;v=left?1-v:v;return 30+v*260},Y=y=>118-y*66,A=a=>{let v=nol?180-a:a;v=left?180-v:v;return -v},T=(x,y,t,c='',r=0)=>`<text ${r?`transform="translate(${x},${y}) rotate(${r})"`:`x="${x}" y="${y}"`} text-anchor="middle" class="${c}">${t}</text>`;
+ const foot=(f,front,pops)=>{const x=X(f[0]),y=Y(f[1]);return`<g transform="translate(${x},${y}) rotate(${A(f[2])})"><image href="img/sole-${front?'f':'b'}.webp" x="-52" y="-21.2" width="104" height="42.4"/></g>${pops?`<ellipse cx="${x}" cy="${y}" rx="30" ry="58" fill="none" stroke="#f1eee6" stroke-width="2" stroke-dasharray="5 5"/>`:''}`};
+ const pf=nol?'f':(L.pop||'b');let marks=T(left?6:314,85,'NOSE','',left?-90:90)+T(left?314:6,85,'TAIL','',left?90:-90)+T(160,42,'toe edge')+T(160,136,'heel edge');
+ for(const a of L.ar||[]){const[[a1,b1],[a2,b2]]=a.p,x1=X(a1),y1=Y(b1),x2=X(a2),y2=Y(b2),c=a.c||0,mx=(x1+x2)/2+c*260,my=(y1+y2)/2-Math.abs(c)*40,an=Math.atan2(y2-my,x2-mx),hd=s=>`${x2-11*Math.cos(an+s)},${y2-11*Math.sin(an+s)}`;
+  marks+=`<path class="arr" d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" fill="none" stroke="#f1eee6" stroke-width="5" stroke-linecap="round"/><path d="M${hd(.55)} L${x2},${y2} L${hd(-.55)}" fill="none" stroke="#f1eee6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`+T(Math.max(52,Math.min(268,x2)),y2<52?y2-9:y2>118?y2+19:y2-12,a.l,'fa')}
+ if(L.spin){const cw=(/^bs/.test(L.spin)!==G)!==(sta==='fakie'),xa=114,xb=206,s=cw?xa:xb,e=cw?xb:xa,q=cw?-1:1;marks+=`<path class="arr" d="M${s},26 A60 18 0 0 ${cw?1:0} ${e},26" fill="none" stroke="#f1eee6" stroke-width="4" stroke-linecap="round"/><path d="M${e+q*11},21 L${e},27 L${e+q*3},14" fill="none" stroke="#f1eee6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`+T(160,4,L.spin,'fa')}
+ const w=el('div','feet'),d=el('div','demo');d.setAttribute('role','img');d.setAttribute('aria-label',`Foot spots for ${M.name(k)}, seen from above`);
+ d.innerHTML=`<div class="tilt"><i class="shad"></i><div class="lift"><div class="turn"><div class="flp"><div class="face"><img src="img/grip.webp" alt=""></div><div class="face u"><img src="img/under.webp" alt=""></div></div><div class="fg"><svg viewBox="0 0 320 170">${foot(L.b,nol,nol?true:pf==='b')}${foot(L.f,!nol,nol?false:pf==='f')}<g class="marks">${marks}</g></svg></div></div></div></div>`;
+ w.append(d);const act=el('div','two'),sw=el('button','ftog',goofy?'Goofy, switch to regular':'Regular, switch to goofy');sw.type='button';sw.onclick=()=>{S.goofy=!S.goofy;save();const n=feetBlock(k);if(n)w.replaceWith(n)};
+ const mv=Look.calm?null:boardMove(k,L,X,Y,G);if(mv){const b=el('button','ftog','Watch the board');b.type='button';b.onclick=()=>watchBoard(d,mv);act.append(b)}act.append(sw);
+ const c=el('p','feetcap');c.textContent=`Red is your front foot, white is your back foot. The ringed foot pops. ${SkateFeet.caption(k,goofy)}`;w.append(c,act);return w}
+// which way the board goes, read off the same arrows. Left out where the arrow and the turn could be read two ways.
+function boardMove(k,L,X,Y,G){const b=k.split('|')[2]||'',sta=L.st||'reg';let yaw=0,roll=0;if(/kick|flip/.test(b)&&!/heel/.test(b))roll=-360;if(/heel/.test(b))roll=360;const big=/360|bigspin/.test(b)?360:180,sc=(L.ar||[]).find(a=>a.p[0][0]<.5);
+ if(sc)yaw=(X(sc.p[0][0])-160)*(Y(sc.p[1][1])-Y(sc.p[0][1]))>0?big:-big;let body=0;if(/^(fs|bs) 180/.test(L.spin||''))body=(/^bs/.test(L.spin)!==G)!==(sta==='fakie')?180:-180;if(!sc)yaw=body;
+ if((yaw||body)&&sta!=='reg'&&sta!=='switch')return null;if(sc&&body&&Math.sign(yaw)!==Math.sign(body))return null;return{yaw,roll,body}}
+function watchBoard(d,m){if(d.dataset.on)return;d.dataset.on=1;d.classList.add('busy');const q=s=>d.querySelector(s),D={duration:1250,easing:'cubic-bezier(.35,0,.4,1)',fill:'forwards'},an=[];const run=(s,k,o)=>{const a=q(s).animate(k,o);an.push(a);return a};
+ run('.lift',[{transform:'scale(1)'},{transform:'scale(1.22) translateY(-30px)',offset:.45},{transform:'scale(1)'}],D);run('.shad',[{transform:'none',opacity:1},{transform:'translate(26px,44px) scale(.72)',opacity:.5,offset:.45},{transform:'none',opacity:1}],D);
+ run('.flp',[{transform:'rotateX(0)'},{transform:'rotateX(0)',offset:.1},{transform:`rotateX(${m.roll}deg)`,offset:.78},{transform:`rotateX(${m.roll}deg)`}],D);run('.fg',[{transform:'rotate(0)'},{transform:`rotate(${(m.body-m.yaw)/2}deg) scale(1.16)`,offset:.45},{transform:`rotate(${m.body-m.yaw}deg)`}],D);
+ run('.turn',[{transform:'rotate(0)'},{transform:`rotate(${m.yaw}deg)`}],D).onfinish=()=>{if(d.isConnected){Look.hit(1);const r=d.getBoundingClientRect();Look.burst(innerWidth/2,r.top+r.height*.62,14)}setTimeout(()=>{an.forEach(a=>a.cancel());d.classList.remove('busy');delete d.dataset.on},900)}}
+
+// ---------- dice ----------
+let diceKey=null,diceKind='trick',rolling=false;
+function dicePool(){const r=ready().filter(interesting).filter(liked);return r.length?r:keysAll().filter(k=>tracked(k)&&liked(k))}
+function dressDie(but){const p=dicePool().filter(k=>k!==but&&M.name(k).length<18).sort(()=>Math.random()-.5);for(let i=0;i<6;i++)Look.face(i,p.length?M.name(p[i%p.length]):['Ollie','Manual','Shove-it','Kickflip','Heelflip','Fs 180'][i])}
+function rollDice(kind){if(rolling)return;diceKind=kind||diceKind;rolling=true;$('diceActs').hidden=true;const tx=$('diceTxt'),sub=$('diceSub');tx.style.opacity=0;sub.textContent='';let line=null,k=null;
+ if(diceKind==='line')line=makeLine();else{const r=rarely(ready().filter(interesting));k=r.length?r[Math.floor(Math.random()*r.length)]:null}
+ dressDie(k);Look.throwDie(line?'Line':k?M.name(k):'?');
+ setTimeout(()=>{rolling=false;tx.style.opacity=1;tx.textContent='';tx.removeAttribute('aria-label');diceKey=line||k;$('diceActs').hidden=!diceKey;$('diceHow').hidden=!k;$('diceAdd').textContent=line?'Add them all to sesh':'Add to sesh';Look.hit(1.5);const b=$('dice').getBoundingClientRect();Look.burst(innerWidth/2,b.top+240,14);
+  if(k){Look.letters(tx,M.name(k),76,30);const r=blocksText(k).toLowerCase();sub.textContent=r?`It builds on ${r}, and you have that.`:'You’re ready for this one.'}
+  else if(line){tx.style.fontSize='';const o=el('ol','dline');line.forEach((q,i)=>{const li=el('li'),b=el('button',null,M.name(q)),ride=M.rideAway(q);b.type='button';b.onclick=()=>openSheet(q);li.append(b,el('span',null,(i===0?'Setup':i===line.length-1?'Ender':'Then')+(ride!=='regular'&&i<line.length-1?', rides away '+ride:'')));o.append(li)});tx.append(o);sub.textContent='Push between tricks and keep your speed. Your hardest trick goes last. Tap a trick for its steps.'}
+  else if(diceKind==='line'){Look.letters(tx,'No line fits yet',60,34);sub.textContent='Lock a few more tricks, on flat and on an obstacle, then roll again.'}
+  else{Look.letters(tx,'Nothing ready',60,34);sub.textContent='Set your levels in My tricks, or get a few more to Most times, and roll again.'}},Look.calm?150:1180)}
+$('rollNew').onclick=()=>rollDice('trick');$('rollLine').onclick=()=>rollDice('line');
+$('dice').onclick=()=>{if(!Look.wasDrag())rollDice()};$('dice').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();rollDice()}};
+$('diceHow').onclick=()=>{if(diceKey&&!Array.isArray(diceKey))openSheet(diceKey)};
+$('diceAdd').onclick=()=>{if(diceKey){[].concat(diceKey).forEach(addToSession);toast('In your sesh');Look.burst()}};
+$('diceSub').textContent='It only picks tricks you’re ready for.';dressDie();
 
 // ---------- paint + boot ----------
 function paintAll(){ALL=M.allKeys();paintStyles();paintXp();paintSummary();paintGrid();paintSession();paintDaily();paintLadders();paintUnlock()}
@@ -408,7 +520,7 @@ const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){r
 const triesIn=s=>Object.values(s.cells).reduce((a,c)=>a+(c.t||0),0);
 const tricksIn=s=>Object.values(s.cells).filter(c=>M.stats(c).level>=0).length;
 const count=(n,w)=>`${n} ${n===1?w:w+'s'}`;
-function sheet(title){sheetKey=null;const p=$('sheetPan');p.textContent='';const top=el('div','row');top.style.justifyContent='space-between';top.style.flexWrap='nowrap';const h=el('h2',null,title);h.style.margin='0';const x=el('button','x','×');x.setAttribute('aria-label','Close');x.onclick=closeSheet;top.append(h,x);p.append(top);$('sheet').hidden=false;return p}
+
 async function bringIn(text){const theirs=await SpotMove.decode(text);const before={state:SpotMove.clone(S),base:read('spot.base')};
  const next=normalize(SpotMove.merge(S,theirs,before.base));
  localStorage.setItem('spot.undo',JSON.stringify(before));localStorage.setItem('spot.v2',JSON.stringify(next));localStorage.setItem('spot.base',JSON.stringify(theirs));localStorage.setItem('spot.welcomed','1');
@@ -463,7 +575,3 @@ let day=today();document.addEventListener('visibilitychange',()=>{if(document.hi
 keepStart().then(ok=>{if(ok&&!localStorage.getItem('spot.safe'))safeSheet(true)});
 
 }
-
-(()=>{const w=document.getElementById('bgw');if(!w||matchMedia('(prefers-reduced-motion: reduce)').matches)return;let tick=false;
- const set=()=>{tick=false;const y=scrollY||document.documentElement.scrollTop||0;const max=innerHeight*.12;w.style.transform=`translate3d(0,${-Math.min(max,y*.06)}px,0)`};
- addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(set)}},{passive:true})})();
