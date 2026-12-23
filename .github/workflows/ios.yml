@@ -52,9 +52,6 @@ jobs:
           perl -e 'alarm 90; exec @ARGV' xcrun simctl spawn "$ID" log show --last 3m --predicate 'process == "App"' --style compact > shots/log.txt || say "no log"
           # the slow Mac recovers once the simulator is off
           perl -e 'alarm 60; exec @ARGV' xcrun simctl shutdown "$ID" || true
-          # small copies in this log, for whoever can read the log but not the download
-          for n in 1 2; do test -f "shots/$n.png" || continue; sips -s format jpeg -s formatOptions 60 -Z 1100 "shots/$n.png" --out "/tmp/$n.jpg" > /dev/null; echo "PIC$n<"; base64 -b 200 -i "/tmp/$n.jpg"; echo ">PIC$n"; done
-          grep -E "error|fault|JS Eval|⚡" shots/log.txt | cut -c1-240 | head -60 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
