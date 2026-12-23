@@ -6,13 +6,13 @@ concurrency:
   group: ios-${{ github.sha }}
   cancel-in-progress: true
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26, macos-26-intel, macos-15]
+        mac: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
@@ -50,16 +50,14 @@ jobs:
           say "opening"; perl -e 'alarm 120; exec @ARGV' xcrun simctl launch "$ID" app.spotscan.ios
           for n in 1 2; do sleep 45; perl -e 'alarm 300; exec @ARGV' xcrun simctl io "$ID" screenshot "shots/$n.png" && say "picture $n" || say "no picture $n"; done
           perl -e 'alarm 90; exec @ARGV' xcrun simctl spawn "$ID" log show --last 3m --predicate 'process == "App"' --style compact > shots/log.txt || say "no log"
+          # the slow Mac recovers once the simulator is off
+          perl -e 'alarm 60; exec @ARGV' xcrun simctl shutdown "$ID" || true
+          # small copies in this log, for whoever can read the log but not the download
+          for n in 1 2; do test -f "shots/$n.png" || continue; sips -s format jpeg -s formatOptions 60 -Z 1100 "shots/$n.png" --out "/tmp/$n.jpg" > /dev/null; echo "PIC$n<"; base64 -b 200 -i "/tmp/$n.jpg"; echo ">PIC$n"; done
+          grep -E "error|fault|JS Eval|⚡" shots/log.txt | cut -c1-240 | head -60 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: iphone-shots-${{ matrix.mac }}
           path: shots/
           if-no-files-found: ignore
-      - name: Put the pictures on their own branch
-        if: always()
-        run: |
-          test -d shots || exit 0
-          cp -R shots /tmp/shots && cd /tmp/shots && git init -q -b "ios-shots-${{ matrix.mac }}" && git add -A
-          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Simulated iPhone, ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD
