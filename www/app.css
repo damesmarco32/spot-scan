@@ -46,7 +46,9 @@ header{position:relative;z-index:3;padding:calc(var(--top) + 6px) 26px 0}
 .xp .bar{flex:1;height:5px;background:rgb(241 238 230/.28);overflow:hidden}
 .xp .bar i{display:block;height:100%;background:var(--red);transition:width .6s cubic-bezier(.2,.8,.3,1)}
 .xp #xpTxt{flex:none;font-variant-numeric:tabular-nums}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;padding:18px 6px max(8px,calc(var(--bot) - 8px));background:linear-gradient(rgb(10 10 11/0),rgb(10 10 11/.94) 34%,#0a0a0b)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;padding:18px 6px max(8px,calc(var(--bot) - 8px));background:linear-gradient(rgb(10 10 11/0),rgb(10 10 11/.97) 20px,#0a0a0b)}
+/* the keyboard needs the room */
+body.typing nav{visibility:hidden}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;color:rgb(241 238 230/.72);min-height:50px}
 nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 nav [aria-selected=true]{color:var(--hot)}
@@ -122,7 +124,7 @@ details>.sub{margin:6px 0}
 .cb{display:grid;justify-items:center;font-size:14px;font-weight:700;min-height:62px;text-shadow:var(--ts)}
 .cb svg{width:42px;height:42px;padding:7px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s var(--sp)}
 .cb:active svg{transform:scale(.8) rotate(-40deg)}
-.pk .two .ghost{font-size:16px;text-decoration:none;min-height:44px;margin:0}
+.pk .two .ghost{font-size:16px;min-height:44px;margin:0}
 .how5{margin-top:8px}.how5 p{font-weight:800;margin-bottom:8px;text-shadow:var(--ts)}
 .daily{margin-top:36px;text-align:center}
 .daily .tag{font-weight:800;color:#fff;text-shadow:var(--ts)}
@@ -162,6 +164,14 @@ details>.sub{margin:6px 0}
 
 /* ---- session ---- */
 .boardrow{margin-bottom:20px}
+.pan>.lie{margin:6px 0 10px}
+.fleet.few{gap:8px 6px;margin-top:12px}.few .bd .sway{height:138px;display:grid;place-items:center}.few .bd .dk{zoom:.64}.few~.go{margin-top:16px}
+.pan.first .x{visibility:hidden}
+.line b,.line .sub{display:block}.line b:has(+.chip),.line b:has(+*:not(.sub)){display:inline-block}.line .sub::first-letter,.line b::first-letter{text-transform:uppercase}
+/* seven days sit on one line */
+.pan .styles{flex-wrap:nowrap;gap:0;margin-inline:-8px}.pan .styles button{flex:1;padding:0;min-width:44px}
+.planbar{scroll-margin-top:calc(var(--top) + 24px)}
+p{text-wrap:pretty}#skate *,#gameCard *,#ladderOut *,.dline button,.sub,.pk p{text-wrap:balance}
 .sess.in .boardrow{animation:slide .6s var(--sp) both;animation-delay:calc(var(--i)*70ms)}
 @keyframes slide{from{transform:translateX(-120%) rotate(-10deg)}}
 .lie{position:relative;height:88px;container-type:size}
@@ -182,7 +192,7 @@ details>.sub{margin:6px 0}
 .pshead{display:flex;align-items:center;gap:12px}
 .pshead .num{flex:none;width:58px;height:48px;display:grid;place-items:center;font:400 32px/1 var(--hand);background:url(img/paint.webp) center/100% 100%;color:#fff}
 .planstep.main .num{background-image:url(img/paintw.webp);color:#0c0d12}
-.pshead h3{flex:1;font:400 34px/1 var(--hand);padding:4px 0 8px;text-shadow:var(--ts)}
+.pshead h3{flex:1;font:400 clamp(24px,7vw,28px)/1 var(--hand);padding:4px 0 8px;text-shadow:var(--ts)}
 .planstep .why{margin-top:6px;text-shadow:var(--ts);font-weight:500}
 .prow{display:flex;align-items:center}
 .prows li{margin-top:14px}
@@ -244,7 +254,7 @@ details>.sub{margin:6px 0}
 #diceTxt{font-size:72px;transform:rotate(-4deg);margin:0 -14px;padding:10px 4px 22px;min-height:104px;text-shadow:0 3px 22px rgb(4 10 34/.6);transition:opacity .15s}
 #diceSub{text-align:center;text-shadow:var(--ts);font-weight:500}
 .dline{list-style:none;transform:rotate(4deg);padding-top:6px}
-.dline button{display:block;width:100%;font:400 40px/1 var(--hand);padding:4px 0}
+.dline button{display:block;width:100%;font:400 40px/1 var(--hand);padding:4px 0 9px}
 .dline span{display:block;font:700 15px/1.3 Archivo;font-stretch:84%;padding-bottom:10px;color:rgb(241 238 230/.9)}
 #skate,#gameCard{text-align:center;text-shadow:var(--ts)}
 #skate p,#gameCard p{font-weight:500}
@@ -262,6 +272,7 @@ details>.sub{margin:6px 0}
 .rung .n{font:400 34px/1 var(--hand);width:52px;height:44px;display:grid;place-items:center}
 .rung.now .n{background:url(img/paint.webp) center/100% 100%}
 .rung.locked{opacity:.72}.rung b{font-size:19px}.rung .why{font-weight:500}
+.rung b::first-letter,.lad h3::first-letter{text-transform:uppercase}.rung b{display:block}.rung .commit{padding-left:0}
 .rung .cue{justify-content:flex-start;text-align:left}
 .lands{display:flex;align-items:center;gap:8px;margin-top:6px}
 .lands>span{width:18px;height:18px;border:2.5px solid var(--w)}.lands .f{background:var(--red);border-color:var(--red)}
@@ -295,10 +306,10 @@ details>.sub{margin:6px 0}
 .stp{text-align:center;display:grid;touch-action:pan-y}
 .stp>div{grid-area:1/1;visibility:hidden}
 .stp>.on{visibility:visible}
-.stp h3{font-size:56px;transform:rotate(-4deg);padding:12px 0 22px}
+.stp h3{text-shadow:0 1px 5px rgb(4 10 34/.6),0 3px 22px rgb(4 10 34/.6);font-size:56px;transform:rotate(-4deg);padding:12px 0 22px}
 .stp p{font-size:18px;line-height:1.38;margin-top:-4px;text-shadow:var(--ts)}
 .dots{display:flex;justify-content:center;flex-wrap:wrap;margin-top:8px}
-.dots button{width:44px;height:48px;font:400 30px/1 var(--hand);opacity:.7;transition:transform .2s}
+.dots button{width:44px;height:48px;font:400 30px/1 var(--hand);opacity:.86;text-shadow:var(--ts);transition:transform .2s}
 .dots.many button{width:34px;font-size:26px}
 .dots [aria-current]{opacity:1;background:url(img/paint.webp) center/130% 90% no-repeat;transform:scale(1.25) rotate(-6deg)}
 .pan .stats{margin-top:30px}
@@ -318,7 +329,8 @@ ol.line li::before{content:counter(n);position:absolute;left:6px;top:4px;font:40
 .pan .styles [aria-pressed=true]{background-image:url(img/paint.webp);color:#fff}
 .setl button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;font-size:18px;font-weight:700;border-bottom:1px solid var(--line);text-shadow:var(--ts);text-align:left}
 .setl button::after{content:"";width:9px;height:9px;border:solid var(--red);border-width:3px 3px 0 0;transform:rotate(45deg);margin-right:6px}
-.setl .note{margin:8px 0 6px}
+.setl small{display:block;font-size:15px;font-weight:500;color:rgb(241 238 230/.86)}
+.pan>.sub,.pan>.note,.privacy,#ladderList>.note{text-align:center}
 .pan label.row{justify-content:center;margin-top:26px;min-height:44px;text-shadow:var(--ts)}
 
 #overlay{position:fixed;inset:0;z-index:10;background:rgb(8 9 12/.92);display:grid;place-items:center;text-align:center;padding:24px}
@@ -332,3 +344,6 @@ ol.line li::before{content:counter(n);position:absolute;left:6px;top:4px;font:40
 @media(max-width:385px){.tilt{scale:.92}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(min-width:520px){header{max-width:480px;margin:0 auto}nav{padding-inline:max(6px,calc(50vw - 240px))}}
+/* names stay readable whatever is painted on the board */
+.sess .lie::after{content:"";position:absolute;inset:0;border-radius:99px;pointer-events:none;background:linear-gradient(90deg,transparent 6%,rgb(6 8 14/.56) 28% 72%,rgb(6 8 14/.42) 90%)}
+.sess .lie h3{z-index:1}

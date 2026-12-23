@@ -16,7 +16,7 @@ const AIR=[
  ['fs-flip','Fs flip',['kickflip','fs-180'],3],['bs-flip','Bs flip',['kickflip','bs-180'],3],['fs-heel','Fs heelflip',['heelflip','fs-180'],3],['bs-heel','Bs heelflip',['heelflip','bs-180'],3],
  ['bs-bigspin','Bigspin',['bs-360-shove','bs-180'],3],['fs-bigspin','Fs bigspin',['fs-360-shove','fs-180'],3],
  ['bigspin-flip','Bigspin flip',['kickflip','bs-bigspin'],4],['bigspin-heel','Bigspin heelflip',['heelflip','bs-bigspin'],4],
- ['heel-sex','Heelflip sex-change',['heelflip'],3],['kick-sex','Kickflip sex-change',['kickflip'],3],
+ ['heel-sex','Heelflip body varial',['heelflip'],3],['kick-sex','Kickflip body varial',['kickflip'],3],
  ['impossible','Impossible',['ollie'],3],['ollie-north','Ollie north',['ollie'],2],['body-varial','Body varial',['ollie'],2],
  ['double-flip','Double kickflip',['kickflip'],4],['double-heel','Double heelflip',['heelflip'],4],['late-flip','Late flip',['kickflip'],4],
  ['dolphin','Dolphin flip',['kickflip','fs-shove'],5],['fs-bigspin-flip','Fs bigspin flip',['kickflip','fs-bigspin'],5]
@@ -39,7 +39,7 @@ const OTHER=[
  ['nocomply','No-comply','oldschool','a|reg|ollie|flat:2'],['nocomply180','No-comply 180','oldschool','o|nocomply:3,a|reg|fs-180|flat:2'],
  ['boneless','Boneless','oldschool','a|reg|ollie|flat:2'],['wallie','Wallie','street','a|reg|ollie|flat:3'],['bonk','Bonk','street','a|reg|ollie|flat:3'],
  ['polejam','Polejam','street','a|reg|ollie|flat:3'],['slappy','Slappy 50-50 on a curb','street','g|5050|curb:2'],
- ['dropin','Drop in','trans',''],['rock','Rock to fakie','trans',''],['axle','Axle stall','trans',''],['tailstall','Tail stall','trans','o|rock:2'],
+ ['dropin','Drop in','trans',''],['rock','Rock to fakie','trans',''],['axle','Axle stall','trans','o|dropin:2'],['tailstall','Tail stall','trans','o|rock:2'],
  ['fsrock','Fs rock','trans','o|rock:3,a|reg|fs-180|flat:2'],['rocknroll','Rock and roll','trans','o|rock:3,a|reg|bs-180|flat:2'],
  ['fsdisaster','Fs disaster','trans','o|axle:3,a|reg|fs-180|flat:3'],['bsdisaster','Bs disaster','trans','o|axle:3,a|reg|bs-180|flat:2'],
  ['wallride','Wallride','street','a|reg|ollie|flat:4,o|rock:2'],
@@ -121,13 +121,13 @@ function allKeys(){const K=[];for(const a of AIR)for(const[s]of STANCES)for(cons
  for(const g of ['5050','50','board','fsnose'])for(const pl of['curb','ledge','bar'])for(const a of OUTS)K.push(`c|${g}|${pl}|${a}`);return K}
 
 // parse free text like "fakie heelflip down the 4 stair" into a key, or null
-function parse(text){let t=' '+String(text).toLowerCase().replace(/[^a-z0-9\- ]/g,' ').replace(/\s+/g,' ')+' ';
+function parse(text){if(/casper (disaster|flip|slide|stall)/i.test(text))return null;let t=' '+String(text).toLowerCase().replace(/[^a-z0-9\- ]/g,' ').replace(/\s+/g,' ')+' ';
  if(/half ?cab heel/.test(t))t=t.replace(/half ?cab heel(flip)?/,'fakie bs heelflip');if(/half ?cab (kick)?flip/.test(t))t=t.replace(/half ?cab (kick)?flip/,'fakie bs flip');if(/full ?cab/.test(t))t=t.replace(/full ?cab/,'fakie bs 360');if(/half ?cab/.test(t))t=t.replace(/half ?cab/,'fakie bs 180');
  const nrm=x=>x.toLowerCase().replace(/[^a-z0-9\- ]/g,' ').replace(/\s+/g,' ').trim();for(const o of[...OTHER].sort((a,b)=>b[1].length-a[1].length))if(t.includes(' '+nrm(o[1])))return`o|${o[0]}`;
  for(const g of[...GRIND].sort((a,b)=>b[1].length-a[1].length)){const gn=g[1].toLowerCase();if(t.includes(gn)||(g[0]==='5050'&&/50 ?50/.test(t))){let pl=/handrail|hand rail/.test(t)?'hand':/rail|bar|pipe rail/.test(t)?'bar':/coping|quarter|bowl|ramp/.test(t)?'coping':/curb/.test(t)?'curb':'ledge';
    const out=OUTS.find(a=>t.includes(' '+airBy[a][1].toLowerCase()+' out'));if(out&&['5050','50','board','fsnose'].includes(g[0])&&pl!=='hand'&&pl!=='coping')return`c|${g[0]}|${pl}|${out}`;return`g|${g[0]}|${pl}`}}
  let st='reg';const sm=t.match(/ (fakie|nollie|switch) /);if(sm){st=sm[1];t=t.replace(sm[0],' ')}
- const alias=[['fs 360 shove','fs-360-shove'],['fs bigspin flip','fs-bigspin-flip'],['threeshove','bs-360-shove'],['360 shove','bs-360-shove'],['3 shove','bs-360-shove'],['fs 360 shove','fs-360-shove'],['fs shove','fs-shove'],['frontside shove','fs-shove'],['bs shove','bs-shove'],['shove','bs-shove'],['shuv','bs-shove'],
+ const alias=[['kickflip body varial','kick-sex'],['heelflip body varial','heel-sex'],['fs 360 shove','fs-360-shove'],['fs bigspin flip','fs-bigspin-flip'],['threeshove','bs-360-shove'],['360 shove','bs-360-shove'],['3 shove','bs-360-shove'],['fs 360 shove','fs-360-shove'],['fs shove','fs-shove'],['frontside shove','fs-shove'],['bs shove','bs-shove'],['shove','bs-shove'],['shuv','bs-shove'],
   ['fs bigspin','fs-bigspin'],['bigspin heel','bigspin-heel'],['bigspin flip','bigspin-flip'],['bs bigspin','bs-bigspin'],['bigspin','bs-bigspin'],['heelflip sex','heel-sex'],['heel sex','heel-sex'],['kickflip sex','kick-sex'],
   ['varial heel','varial-heel'],['inward heel','inward-heel'],['laser','laser'],['varial flip','varial-flip'],['varial kickflip','varial-flip'],['hardflip','hardflip'],['360 flip','360-flip'],['tre flip','360-flip'],[' tre ','360-flip'],
   ['fs heel','fs-heel'],['frontside heel','fs-heel'],['bs heel','bs-heel'],['backside heel','bs-heel'],['fs flip','fs-flip'],['frontside flip','fs-flip'],['fs kickflip','fs-flip'],['bs flip','bs-flip'],['backside flip','bs-flip'],['bs kickflip','bs-flip'],

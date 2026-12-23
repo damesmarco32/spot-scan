@@ -30,7 +30,7 @@ const liked=k=>!S.less.includes(M.style(k));
 const rarely=list=>Math.random()<.1?list:list.filter(liked);
 const interesting=k=>!/^a\|[a-z]+\|ollie\|/.test(k)&&M.diff(k)>=2;
 const owned=(min=2)=>keysAll().filter(k=>lvl(k)>=min);
-const reqText=r=>{const one=x=>{const l=lvl(x[0]);return`${M.name(x[0])}: ${l>=0?LEVELS[l]:'not yet'} (needs ${LEVELS[x[1]]})`};return r.any?r.any.map(one).join(' or '):one(r)};
+const reqText=r=>{const one=x=>{const l=lvl(x[0]);return`${M.name(x[0])}: ${l>=0?LEVELS[l]:'not yet'}${l>=x[1]?'':`, needs ${LEVELS[x[1]]}`}`};return r.any?r.any.map(one).join(' or '):one(r)};
 
 // ---------- saving ----------
 let saveTimer=null,saving=Promise.resolve();
@@ -41,7 +41,7 @@ function save(){try{localStorage.setItem('spot.v2',JSON.stringify(S))}catch(e){t
 
 const lvlOf=xp=>Math.floor(Math.sqrt(xp/120))+1,xpFor=l=>120*(l-1)**2;
 function addXp(n,why){const before=lvlOf(S.xp);S.xp+=n;paintXp();if(lvlOf(S.xp)>before)toast(`Level ${lvlOf(S.xp)}! ${why}`);else if(why)toast(`${why} +${n} XP`)}
-function paintXp(){const l=lvlOf(S.xp),a=xpFor(l),b=xpFor(l+1);$('xpTxt').textContent=`Level ${l} · ${S.xp} XP`;$('xpBar').style.width=Math.round((S.xp-a)/(b-a)*100)+'%'}
+function paintXp(){const l=lvlOf(S.xp),a=xpFor(l),b=xpFor(l+1);$('xpTxt').textContent=`Level ${l} · ${S.xp.toLocaleString()} XP`;$('xpBar').style.width=Math.round((S.xp-a)/(b-a)*100)+'%'}
 
 // ---------- logging ----------
 function log(k,r){const c=S.cells[k]=S.cells[k]||{};const before=lvl(k),first=!c.fl&&r===2&&before<1;
@@ -69,7 +69,7 @@ function commit(cue){$('oCue').textContent=cue||'Commit. Eyes on where you land.
  let n=3;clearInterval(cdTimer);setTimeout(()=>{cdTimer=setInterval(()=>{n--;$('oCnt').textContent=n>0?String(n):'Go!';Look.again($('oCnt'));if(n<=0)clearInterval(cdTimer)},800)},tts?1600:900)}
 $('oClose').onclick=()=>{clearInterval(cdTimer);$('overlay').hidden=true;try{tts&&tts.stop()}catch(e){}};
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('overlay').hidden)$('oClose').click();else if(!$('sheet').hidden)closeSheet()}});
-function cueRow(cue){const r=el('div','cue');r.append(el('span',null,cue||'Commit and ride away'));const b=el('button','commit','Commit');b.onclick=()=>commit(cue);r.append(b);return r}
+function cueRow(cue){const r=el('div','cue');r.append(el('span',null,cue||'Commit and ride away'));const b=el('button','commit','Count me in');b.onclick=()=>commit(cue);r.append(b);return r}
 
 // ---------- trick sheet ----------
 let sheetKey=null;
@@ -276,7 +276,9 @@ const Look=(()=>{
  for(const v of['pointerup','pointercancel'])addEventListener(v,()=>{tx=ty=0},{passive:true});
  // paint that flies when something lands
  const fx=$('fx'),g=fx.getContext('2d');let bits=[];const size=()=>{fx.width=innerWidth*2;fx.height=H*2};size();
- const hit=k=>{if(!calm)jolt=9*k};
+ // a bump you can feel, where the phone has one
+ const thump=k=>{try{plug('Haptics')?.impact({style:k>=1?'HEAVY':k>.6?'MEDIUM':'LIGHT'})?.catch(()=>{})}catch(e){}};
+ const hit=k=>{thump(k);if(!calm)jolt=9*k};
  const burst=(x=px,y=py,n=22)=>{if(calm)return;const a0=-1.57+(Math.random()-.5);for(let i=0;i<n*1.5;i++){const a=a0+(Math.random()-.5)*2.6,s=4+Math.random()**2*20,b=Math.random()**3;bits.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:.8+b*7,c:i%6?'#d92c1e':'#f1eee6',l:1,st:Math.random()<.45?8+Math.random()*16:999,p:[...Array(7)].map(()=>.6+Math.random()*.7)})}};
  const paintBits=dt=>{if(!bits.length)return;g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,innerWidth,H);bits=bits.filter(b=>b.l>0&&b.y<H+40);for(const b of bits){const m=Math.hypot(b.vx,b.vy);b.st-=dt;if(b.st>0){b.vy+=.6*dt;b.vx*=.97**dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.l-=.006*dt}else{if(b.r>4)b.y+=.5*dt;b.l-=.012*dt}
   g.globalAlpha=clamp(b.l*4,0,1);g.fillStyle=b.c;g.save();g.translate(b.x,b.y);g.rotate(Math.atan2(b.vy,b.vx));if(b.st>0)g.scale(1+m*.09,1/(1+m*.03));g.beginPath();b.p.forEach((k,i)=>{const t=i*.8976;g.lineTo(Math.cos(t)*b.r*k,Math.sin(t)*b.r*k)});g.fill();g.restore()}g.globalAlpha=1};
@@ -321,7 +323,7 @@ let toastT=null,saidAt=0;function toast(t){const e=$('toast');e.textContent=t;e.
 const tabNow=()=>document.querySelector('nav [aria-selected=true]').dataset.tab;
 function showTab(t){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.tab===t);for(const s of TABS)$(s).hidden=s!==t;scrollTo(0,0);Look.go(t);
  const h=$(t).querySelector('.ttl');if(h)Look.letters(h,h.getAttribute('aria-label')||h.textContent,56,40);
- if(t==='learn'){freshNext();paintDaily()}if(t==='tricks')paintGrid();if(t==='play'&&!$('diceTxt').childElementCount)Look.letters($('diceTxt'),'Give it a roll',72,40);
+ if(t==='learn'){freshNext();paintDaily()}if(t==='tricks')paintGrid();if(t==='play'){if(!$('diceTxt').childElementCount)Look.letters($('diceTxt'),'Give it a roll',72,40);if(!G)paintSkate()}
  if(t==='session'){const u=$('sessList');u.classList.add('in');setTimeout(()=>u.classList.remove('in'),1000)}}
 // what you feel when a try is logged
 {const count=log;log=(k,r)=>{const t=Date.now();count(k,r);if(r===2){Look.hit(1);Look.burst();if(saidAt<t)toast(['Stomped','Clean','Bolts'][(S.cells[k].l||0)%3])}}}
@@ -329,12 +331,12 @@ function showTab(t){for(const b of document.querySelectorAll('nav button'))b.set
 // ---------- boards ----------
 const DECKS=[0,1,2,4,6,7,8,9,10,11,12,13],ORDER={};for(const l of[M.AIR,M.GRIND,M.OTHER])l.forEach((t,i)=>{if(!(t[0]in ORDER))ORDER[t[0]]=i});
 function deckOf(k){const p=k.split('|'),b=p[0]==='a'?p[2]:p[1];if(/bigspin/.test(b))return 5;if(b==='bs-shove')return 3;let n=ORDER[b];if(n==null){n=0;for(const c of b)n=n*31+c.charCodeAt(0)>>>0}return DECKS[n%DECKS.length]}
-function deck(n,l){const d=el('span','dk');const im=(f,c)=>{const i=el('img',c);i.src=`img/${f}.webp`;i.alt='';i.decoding='async';d.append(i);return i};im('d-wood');if(l>=0)im('d'+n,'art').style.setProperty('--l',l===4?4.5:l);if(l===4)im('d-slid');return d}
+function deck(n,l){const d=el('span','dk');const im=(f,c)=>{const i=el('img',c);i.src=`img/${f}.webp`;i.alt='';d.append(i);return i};im('d-wood');if(l>=0)im('d'+n,'art').style.setProperty('--l',l===4?4.5:l);if(l===4)im('d-slid');return d}
 function boardBtn(k,name,i){const s=st(k),ok=s.level<0&&isReady(k),b=el('button','bd'+(s.level>=0?'':ok?' ready':' nope'));b.type='button';b.style.setProperty('--i',i%8);b.style.setProperty('--r',[-5,4,-3,6,4,-5,3,-6][i%8]+'deg');b.dataset.k=k;
  const sw=el('span','sway'),pu=el('span','push');pu.append(deck(deckOf(k),s.level));sw.append(pu);b.append(sw,el('span',null,name),el('small',null,s.level>=0?SHORT[s.level]:ok?'Ready to learn':'Never'));if(s.rusty)b.append(el('span','rusty','rusty'));
  b.setAttribute('aria-label',`${M.name(k)}: ${s.level>=0?LEVELS[s.level]:ok?'ready to learn':'never'}`);holdPick(b,k);Look.eye.observe(b);return b}
 function fleet(rows){const f=el('div','fleet');rows.forEach(([n,k],i)=>f.append(boardBtn(k,n,i)));return f}
-function levelRow(k,done){const row=el('div','lvpick'),cur=st(k).level;[[-1,'Never'],[0,'Learning'],[1,'Once'],[2,'Some'],[3,'Most'],[4,'Locked']].forEach(([v,n])=>{const b=el('button',v===cur?'cur':null);b.type='button';b.append(deck(deckOf(k),v),el('span',null,n));b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',v===cur);b.onclick=e=>{e.stopPropagation();setLevel(k,v);Look.hit(v===4?1:.5);if(v===4)Look.burst();done&&done(v)};row.append(b)});return row}
+function levelRow(k,done){const row=el('div','lvpick'),cur=st(k).level;[[-1,'Never'],[0,'Learning'],[1,'Once'],[2,'Some'],[3,'Most'],[4,'Locked']].forEach(([v,n])=>{const b=el('button',v===cur?'cur':null);b.type='button';b.append(deck(deckOf(k),v),el('span',null,n));b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',v===cur);b.onclick=e=>{e.stopPropagation();setLevel(k,v);Look.hit(v===4?1:.5);if(v===4)Look.burst();done&&done(v);const d=$('gridOut').querySelector(`[data-k="${CSS.escape(k)}"] .dk`);if(d&&!Look.calm)Look.again(d)};row.append(b)});return row}
 let place='drop',spot='curb';
 function pickRow(list,get,set){const r=el('div','tabrow');for(const[v,n]of list){const b=el('button',null,n);b.type='button';b.setAttribute('aria-pressed',v===get);b.onclick=()=>{set(v);paintGrid();if(!Look.calm)[...$('gridOut').querySelectorAll('.see .dk,.bd:nth-child(-n+8) .dk')].slice(0,12).forEach((d,i)=>setTimeout(()=>Look.again(d),i*45))};r.append(b)}return r}
 function paintGrid(){if($('tricks').hidden)return;const o=$('gridOut'),sr=$('stanceRow');Look.eye.disconnect();const keep=o.offsetHeight;o.style.minHeight=keep+'px';o.textContent='';sr.textContent='';
@@ -354,8 +356,12 @@ let slotIdx=[0,0,0],slotShown=[null,null,null],slot=0,build=null;
 const FAMP={heel:'heelflips',kick:'kickflips',bshove:'shove-its',fshove:'fs shove-its',fsspin:'frontside spins',bsspin:'backside spins'};
 const ICO={re:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',how:'<path d="M5 6h14M5 12h10M5 18h6"/>',back:'<path d="M15 5l-7 7 7 7"/>'};
 const svgIcon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
-function fillSlot(i){const list=slotList(i),old=slotShown[i];let k=list.length?list[slotIdx[i]%list.length]:null;if(k&&k===old&&list.length>1)k=list[(list.indexOf(k)+1)%list.length];if(i===1){build=null;if(!k){const f=OPP[strongest()],b=buildUp(f);if(b&&(tracked(b)||isReady(b))){k=b;build=f}}}
- if(!k){const r=ready().filter(x=>!slotShown.some((y,j)=>j!==i&&y===x)&&liked(x)).sort((a,b)=>M.diff(a)-M.diff(b));if(r.length)k=r[slotIdx[i]%Math.min(r.length,8)]} // someone new still gets a first trick
+// someone new: the classic first tricks in the order people learn them, then the easiest of the rest
+const EASE=['a|reg|ollie|flat','o|manual','a|reg|bs-shove|flat','a|reg|fs-180|flat','o|dropin','a|reg|bs-180|flat','a|reg|fs-shove|flat','o|nocomply','o|boneless','o|rock','a|reg|kickflip|flat','a|reg|heelflip|flat'];
+const isNew=()=>Object.keys(S.cells).filter(k=>lvl(k)>=2).length<6,easy=k=>{const i=EASE.indexOf(k);return i<0?50+M.diff(k):i};
+const fromScratch=()=>ready().filter(liked).sort((a,b)=>easy(a)-easy(b));
+function fillSlot(i){let list=slotList(i);const old=slotShown[i];if(isNew())list=(i===2?list:fromScratch()).filter(k=>!slotShown.some((y,j)=>j!==i&&y===k)).sort((a,b)=>easy(a)-easy(b)).slice(0,6);let k=list.length?list[slotIdx[i]%list.length]:null;if(k&&k===old&&list.length>1)k=list[(list.indexOf(k)+1)%list.length];if(i===1){build=null;if(!k){const f=OPP[strongest()],b=buildUp(f);if(b&&(tracked(b)||isReady(b))){k=b;build=f}}}
+ if(!k){const r=fromScratch().filter(x=>!slotShown.some((y,j)=>j!==i&&y===x));if(r.length)k=r[slotIdx[i]%Math.min(r.length,8)]} // someone new still gets a first trick
  slotShown[i]=k}
 const stale=i=>{const k=slotShown[i];return !k||S.skip.includes(k)||(i===1&&build?lvl(k)>=3:!isReady(k))};
 function freshNext(){for(let i=0;i<3;i++)if(stale(i))fillSlot(i);paintCard();paintUnlock()}
@@ -368,7 +374,7 @@ function paintCard(){const s=$('slots');s.textContent='';['Next step','Other sid
  if(!k){Look.letters(h,'Nothing yet',72,34);w.append(el('b',null,'Nothing is ready here'),'Log some tries or set your levels in My tricks, and this fills up.');return}
  Look.letters(h,M.name(k),80,30);
  if(slot===1&&build){const opens=ALL.filter(x=>!tracked(x)&&famOf(x)===build&&x.endsWith('|flat')&&x.split('|')[2]!==k.split('|')[2]&&M.reqs(x).some(r=>!r.any&&r[0]===k)).map(M.name);w.append(el('b',null,slotWhy(1)),`Get it to most times and it opens ${opens.length?opens.slice(0,2).join(' and ').toLowerCase():'this whole family'}.`)}
- else{const cu=M.cue(k),bl=blocksText(k);w.append(el('b',null,slotWhy(slot)),cu&&cu!=='commit and ride away'?cap(cu)+(/[.!?]$/.test(cu)?'':'.'):bl?'Builds on '+bl.toLowerCase()+'.':'')}
+ else{const cu=M.cue(k),bl=blocksText(k);w.append(el('b',null,slotWhy(slot)),cu&&cu!=='commit and ride away'?cap(cu)+(/[.!?]$/.test(cu)?'':'.'):bl?'Builds on '+bl.toLowerCase().replaceAll(' + ',' and ')+'.':'')}
  const row=el('div','ctl'),cb=(ic,t,fn)=>{const b=el('button','cb');b.type='button';b.innerHTML=svgIcon(ic);b.append(el('span',null,t));b.onclick=fn;return b};
  const add=el('button','go');add.type='button';const paintAdd=()=>{const on=S.session.keys.includes(k);add.textContent=on?'In your sesh':'Add to sesh';add.classList.toggle('alt',on);add.setAttribute('aria-pressed',on)};paintAdd();
  add.onclick=()=>{Look.again(add);Look.hit(.7);if(S.session.keys.includes(k)){removeFromSession(k);toast('Taken out')}else{addToSession(k);toast('In your sesh');Look.burst();Look.hop()}paintAdd()};
@@ -378,12 +384,12 @@ function paintCard(){const s=$('slots');s.textContent='';['Next step','Other sid
  no.onclick=()=>{if(!S.skip.includes(k))S.skip.push(k);save();toast('Won’t suggest it again');Look.toss(-1,()=>{fillSlot(slot);paintCard();paintUnlock()})};two.append(got,no);c.append(row,two)}
 function swapPick(d){Look.toss(d,()=>{slotIdx[slot]++;fillSlot(slot);paintCard()})}
 Look.onThrow=swapPick;
-function paintDaily(){const o=$('daily');o.textContent='';if(!S.daily||S.daily.d!==today()){const r=ready().filter(interesting).filter(liked);if(!r.length)return;let h=0;for(const ch of today())h=(h*31+ch.charCodeAt(0))>>>0;S.daily={d:today(),key:r[h%r.length],done:false};save()}
+function paintDaily(){const o=$('daily');o.textContent='';if(!S.daily||S.daily.d!==today()){let r=ready().filter(interesting).filter(liked);if(!r.length)return;if(r.length>1){if(isNew())r=r.sort((a,b)=>easy(a)-easy(b)).slice(0,6);const n=slotShown[0]||slotList(0)[0]||fromScratch()[0];r=r.filter(k=>k!==n)}let h=0;for(const ch of today())h=(h*31+ch.charCodeAt(0))>>>0;S.daily={d:today(),key:r[h%r.length],done:false};save()}
  const k=S.daily.key,d=el('div','daily'),n=el('h3','hand'),two=el('div','two');d.append(el('p','tag',S.daily.done?'Daily challenge done':'Daily challenge, +150 XP when you land it'),n);o.append(d);Look.letters(n,M.name(k),48,26);if(S.daily.done)return;
  const b=el('button','ghost',S.session.keys.includes(k)?'In your sesh':'Add to sesh'),h=el('button','ghost','Steps');b.type=h.type='button';b.onclick=()=>{if(S.session.keys.includes(k))return;addToSession(k);b.textContent='In your sesh';toast('In your sesh');Look.burst()};h.onclick=()=>openSheet(k);two.append(b,h);d.append(two)}
 
 // ---------- session ----------
-function logbar(k,small){const w=el('div'),b=el('div','logrow'),t=(S.session.tally||{})[k],msg=t?[[t[0],'landed'],[t[1],'close'],[t[2],'missed']].filter(x=>x[0]).map(x=>x.join(' ')).join(', '):'No tries today';
+function logbar(k,small){const w=el('div'),b=el('div','logrow'),t=(S.session.tally||{})[k],msg=t?[[t[0],'landed'],[t[1],'close'],[t[2],'missed']].filter(x=>x[0]).map(x=>x.join('\u00a0')).join(', '):'No tries today';
  b.append(el('span','tally',msg));for(const[c,n,r]of[['m','Miss',0],['c','Close',1],['l','Landed',2]]){const x=el('button',c,n);x.type='button';x.onclick=()=>{log(k,r);if(w.isConnected)w.replaceWith(logbar(k,small));if(r!==2){const row=document.querySelector(`[data-row="${CSS.escape(k)}"]`);row?.classList.add('shk')}};b.append(x)}w.append(b);
  if(!small){const a=el('button','ghost');a.type='button';const p=()=>{a.textContent=S.session.keys.includes(k)?'In your sesh':'Add to sesh'};p();a.onclick=()=>{if(S.session.keys.includes(k))removeFromSession(k);else{addToSession(k);toast('In your sesh')}p()};w.append(a)}return w}
 function paintSession(){const ul=$('sessList');ul.textContent='';if(S.session.d!==today())S.session={d:today(),keys:[]};paintPlan();
@@ -403,11 +409,11 @@ function paintPlan(){const o=$('planOut'),b=$('planBtn');o.textContent='';const 
   if(s.n)c.append(el('p','pnote',s.n));o.append(c)})}
 
 // ---------- full screen: a trick, or a word with you ----------
-function sheetTop(title,back){const p=$('sheetPan');p.textContent='';const t=el('div','top'),x=el('button','x');x.type='button';x.setAttribute('aria-label',back?'Back':'Close');x.innerHTML=svgIcon('back');x.onclick=()=>closeSheet();const h=el('h2',null,title);h.style.fontSize=(title.length>34?28:title.length>20?36:46)+'px';t.append(x,h);p.append(t);return p}
+function sheetTop(title,back){const p=$('sheetPan');p.textContent='';p.classList.remove('first');const t=el('div','top'),x=el('button','x');x.type='button';x.setAttribute('aria-label',back?'Back':'Close');x.innerHTML=svgIcon('back');x.onclick=()=>closeSheet();const h=el('h2',null,title);h.style.fontSize=(title.length>34?28:title.length>20?34:title.length>14?37:46)+'px';t.append(x,h);p.append(t);return p}
 function sheet(title){sheetKey=null;const p=sheetTop(title);p.scrollTop=0;$('sheet').setAttribute('aria-label',title);$('sheet').hidden=false;Look.open(title,.62);return p}
 function closeSheet(){$('sheet').hidden=true;sheetKey=null;lessonStep=0;Look.shut(tabNow());if(tabNow()==='learn'){freshNext();paintDaily()}}
 let lessonStep=0;
-function openSheet(k){const same=sheetKey===k&&!$('sheet').hidden,y=$('sheetPan').scrollTop;if(!same)lessonStep=0;sheetKey=k;const p=sheetTop(M.name(k),true),s=st(k);$('sheet').setAttribute('aria-label',M.name(k));$('sheet').hidden=false;Look.open(k,0);
+function openSheet(k){const same=sheetKey===k&&!$('sheet').hidden,y=$('sheetPan').scrollTop;if(!same)lessonStep=0;sheetKey=k;const p=sheetTop(M.name(k),true),s=st(k);$('sheet').setAttribute('aria-label',M.name(k));$('sheet').hidden=false;const pic=!!feetBlock(k);Look.open(k,pic?0:.3);if(!pic){const l=el('div','lie'),im=el('img');im.src=`img/d${deckOf(k)}.webp`;im.alt='';l.append(im);p.append(l)}
  p.append(lessonBlock(k));p.append(logbar(k));
  const film=el('button','ghost','Film a try, get coached');film.type='button';film.onclick=()=>{closeSheet();$('coachTrick').value=M.name(k);showTab('coach')};p.append(film);
  p.append(el('h4','lh','How well you land it'),levelRow(k,()=>{paintAll();openSheet(k)}));if(s.level>=0)p.append(el('p','note ctr',(s.from==='tries'?'Worked out from your last tries.':'Set by you. After 5 logged tries it follows your land rate.')+(s.rusty?' It’s been a while, so it may be rusty.':'')));
@@ -452,13 +458,13 @@ function watchBoard(d,m){if(d.dataset.on)return;d.dataset.on=1;d.classList.add('
 
 // ---------- dice ----------
 let diceKey=null,diceKind='trick',rolling=false;
-function dicePool(){const r=ready().filter(interesting).filter(liked);return r.length?r:keysAll().filter(k=>tracked(k)&&liked(k))}
+function dicePool(){const r=isNew()?fromScratch().slice(0,8):ready().filter(interesting).filter(liked);return r.length?r:keysAll().filter(k=>tracked(k)&&liked(k))}
 function dressDie(but){const p=dicePool().filter(k=>k!==but&&M.name(k).length<18).sort(()=>Math.random()-.5);for(let i=0;i<6;i++)Look.face(i,p.length?M.name(p[i%p.length]):['Ollie','Manual','Shove-it','Kickflip','Heelflip','Fs 180'][i])}
 function rollDice(kind){if(rolling)return;diceKind=kind||diceKind;rolling=true;$('diceActs').hidden=true;const tx=$('diceTxt'),sub=$('diceSub');tx.style.opacity=0;sub.textContent='';let line=null,k=null;
  if(diceKind==='line')line=makeLine();else{const r=rarely(ready().filter(interesting));k=r.length?r[Math.floor(Math.random()*r.length)]:null}
  dressDie(k);Look.throwDie(line?'Line':k?M.name(k):'?');
  setTimeout(()=>{rolling=false;tx.style.opacity=1;tx.textContent='';tx.removeAttribute('aria-label');diceKey=line||k;$('diceActs').hidden=!diceKey;$('diceHow').hidden=!k;$('diceAdd').textContent=line?'Add them all to sesh':'Add to sesh';Look.hit(1.5);const b=$('dice').getBoundingClientRect();Look.burst(innerWidth/2,b.top+240,14);
-  if(k){Look.letters(tx,M.name(k),76,30);const r=blocksText(k).toLowerCase();sub.textContent=r?`It builds on ${r}, and you have that.`:'You’re ready for this one.'}
+  if(k){Look.letters(tx,M.name(k),76,30);const r=M.reqs(k).length,t=blocksText(k).toLowerCase().replace(/ \+ (?!.* \+ )/,' and ').replaceAll(' + ',', ');sub.textContent=r?`It builds on ${t}, and you have ${r>1?r>2?'them all':'both':'that'}.`:'You’re ready for this one.'}
   else if(line){tx.style.fontSize='';const o=el('ol','dline');line.forEach((q,i)=>{const li=el('li'),b=el('button',null,M.name(q)),ride=M.rideAway(q);b.type='button';b.onclick=()=>openSheet(q);li.append(b,el('span',null,(i===0?'Setup':i===line.length-1?'Ender':'Then')+(ride!=='regular'&&i<line.length-1?', rides away '+ride:'')));o.append(li)});tx.append(o);sub.textContent='Push between tricks and keep your speed. Your hardest trick goes last. Tap a trick for its steps.'}
   else if(diceKind==='line'){Look.letters(tx,'No line fits yet',60,34);sub.textContent='Lock a few more tricks, on flat and on an obstacle, then roll again.'}
   else{Look.letters(tx,'Nothing ready',60,34);sub.textContent='Set your levels in My tricks, or get a few more to Most times, and roll again.'}},Look.calm?150:1180)}
@@ -467,6 +473,24 @@ $('dice').onclick=()=>{if(!Look.wasDrag())rollDice()};$('dice').onkeydown=e=>{if
 $('diceHow').onclick=()=>{if(diceKey&&!Array.isArray(diceKey))openSheet(diceKey)};
 $('diceAdd').onclick=()=>{if(diceKey){[].concat(diceKey).forEach(addToSession);toast('In your sesh');Look.burst()}};
 $('diceSub').textContent='It only picks tricks you’re ready for.';dressDie();
+
+// ---------- small screens of their own ----------
+// a game needs tricks: say so, and show the way
+{const game=paintSkate;paintSkate=()=>{if(flatOwned().length){game();return}G=null;const c=$('skate');c.textContent='';c.append(el('p',null,'The app calls tricks you already land, and it doesn’t know any yet.'));const b=el('button','ghost','Set my levels');b.type='button';b.onclick=()=>showTab('tricks');c.append(b)}}
+// what went wrong with a clip should never sit below the edge of the screen
+new MutationObserver(()=>{const b=$('coachOut').querySelector('.coachBad');if(b)b.scrollIntoView({block:'center',behavior:Look.calm?'auto':'smooth'})}).observe($('coachOut'),{childList:true});
+// the first minute: which way you stand and what you can do, so the first pick fits
+const STARTERS=['a|reg|ollie|flat','a|reg|bs-shove|flat','a|reg|fs-180|flat','a|reg|bs-180|flat','a|reg|kickflip|flat','a|reg|heelflip|flat','o|manual','o|dropin'];
+function welcome(){const p=sheet('What can you do?');p.classList.add('first');const done=()=>{localStorage.setItem('spot.welcomed','1');if(!S.daily?.done)S.daily=null;paintNext();closeSheet();paintAll()};p.querySelector('.x').onclick=done;
+ p.append(el('h4','lbl','Which foot goes in front?'));const row=el('div','tabrow'),paintRow=()=>{row.textContent='';for(const[g,n]of[[false,'Left, regular'],[true,'Right, goofy']]){const b=el('button',null,n);b.type='button';b.setAttribute('aria-pressed',!!S.goofy===g);b.onclick=()=>{S.goofy=g;save();paintRow()};row.append(b)}};paintRow();
+ p.append(row,el('p','sub','Tap the tricks you can land. Every tap goes up a level.'));const f=el('div','fleet few'),go=el('button','go'),paintGo=()=>{go.textContent=STARTERS.some(tracked)?'Let’s go':'I’m brand new'};
+ STARTERS.forEach((k,i)=>{const b=el('button','bd'),paint=()=>{const l=lvl(k),sw=el('span','sway'),n=M.name(k);sw.append(deck(deckOf(k),l));b.textContent='';b.append(sw,el('span',null,n),el('small',null,l<0?'Never':SHORT[l]));b.setAttribute('aria-label',`${n}: ${l<0?'never':LEVELS[l]}. Tap to go up a level`)};b.type='button';b.style.setProperty('--i',i);b.style.setProperty('--r',[-5,4,-3,6,4,-5,3,-6][i]+'deg');
+  b.onclick=()=>{const l=lvl(k),n=l<0?1:l===4?-1:l+1;setLevel(k,n);paint();if(!Look.calm)Look.again(b.querySelector('.dk'));Look.hit(n===4?1:.4);if(n===4)Look.burst();paintGo()};paint();f.append(b)});
+ go.type='button';go.onclick=done;paintGo();const o=el('button','ghost','I have a backup');o.type='button';o.onclick=()=>{localStorage.setItem('spot.welcomed','1');bringSheet(false)};p.append(f,go,o)}
+{const bring=bringSheet;bringSheet=first=>first?welcome():bring(false)}
+// the bar makes room for the keyboard, and waits a beat so it never lands under a finger
+{let t;const typing=e=>e.target.matches?.('input:not([type=checkbox]):not([type=time]):not([type=file]),textarea');addEventListener('focusin',e=>{clearTimeout(t);if(typing(e))document.body.classList.add('typing');else t=setTimeout(()=>document.body.classList.remove('typing'),350)});addEventListener('focusout',()=>{clearTimeout(t);t=setTimeout(()=>document.body.classList.remove('typing'),350)})}
+{const safe=safeSheet;safeSheet=first=>{safe(first);if(first)$('sheetPan').classList.add('first')}}
 
 // ---------- paint + boot ----------
 function paintAll(){ALL=M.allKeys();paintStyles();paintXp();paintSummary();paintGrid();paintSession();paintDaily();paintLadders();paintUnlock()}
@@ -554,7 +578,7 @@ $('privBtn').onclick=()=>{const p=sheet('Privacy');lines(p,[['Nothing is collect
 // ---------- practice reminders ----------
 const Notes=plug('LocalNotifications'),DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const remind=()=>read('spot.remind')||{days:[],time:'17:00'};
-function paintRemind(){const r=remind();$('remindState').textContent=r.days.length?`Reminders: ${r.days.map(d=>DAYS[d]).join(', ')} at ${r.time}`:'Reminders are off'}
+function paintRemind(){const r=remind();$('remindState').textContent=r.days.length?`${r.days.map(d=>DAYS[d]).join(', ')} at ${new Date('2020-01-01T'+r.time).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'Off'}
 async function setRemind(r){const ids=DAYS.map((_,d)=>({id:100+d}));
  if(r.days.length){let p=await Notes.checkPermissions();if(p.display!=='granted')p=await Notes.requestPermissions();if(p.display!=='granted')throw new Error('Notifications are off for Spot scan. Turn them on in Settings, then try again.')}
  await Notes.cancel({notifications:ids});

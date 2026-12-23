@@ -6,7 +6,7 @@ concurrency:
   group: ios-${{ github.sha }}
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     strategy:
@@ -56,3 +56,9 @@ jobs:
           name: iphone-shots-${{ matrix.mac }}
           path: shots/
           if-no-files-found: ignore
+      - name: Put the pictures on their own branch
+        if: always() && hashFiles('shots/*.png') != ''
+        run: |
+          cp -R shots /tmp/shots && cd /tmp/shots && git init -q -b "ios-shots-${{ matrix.mac }}" && git add -A
+          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Simulated iPhone, ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD
