@@ -9,9 +9,13 @@ public class PoseCoachPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "PoseCoachPlugin"
     public let jsName = "PoseCoach"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "analyze", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "analyze", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "closeUp", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "done", returnType: CAPPluginReturnPromise)
     ]
     private var pending: CAPPluginCall?
+    /// Our own copy of the clip being read, kept until the app is done with it.
+    private var clip: URL?
 
     @objc func analyze(_ call: CAPPluginCall) {
         let camera = call.getString("source") == "camera"
@@ -20,6 +24,39 @@ public class PoseCoachPlugin: CAPPlugin, CAPBridgedPlugin {
             self.pending = call
             if camera { self.openCamera() } else { self.openLibrary() }
         }
+    }
+
+    @objc func closeUp(_ call: CAPPluginCall) {
+        let from = call.getDouble("from") ?? 0
+        let to = call.getDouble("to") ?? 0
+        let near = (call.getArray("near") as? [NSNumber]).flatMap { $0.count == 2 ? CGPoint(x: $0[0].doubleValue, y: $0[1].doubleValue) : nil }
+        DispatchQueue.main.async {
+            guard let clip = self.clip else { return call.reject("unreadable", "unreadable") }
+            Task.detached(priority: .userInitiated) {
+                do {
+                    call.resolve(try await PoseReader.closeUp(clip, from: from, to: to, near: near))
+                } catch {
+                    let code = Self.code(error)
+                    call.reject(code, code)
+                }
+            }
+        }
+    }
+
+    @objc func done(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.forget()
+            call.resolve()
+        }
+    }
+
+    private func forget() {
+        if let clip { try? FileManager.default.removeItem(at: clip) }
+        clip = nil
+    }
+
+    private static func code(_ error: Error) -> String {
+        (error as? PoseReader.Problem) == .tracking ? "tracking" : "unreadable"
     }
 
     private func openLibrary() {
@@ -66,16 +103,17 @@ public class PoseCoachPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private func read(_ url: URL) {
         notifyListeners("reading", data: [:])
+        forget()
+        clip = url
         Task.detached(priority: .userInitiated) {
-            defer { try? FileManager.default.removeItem(at: url) }
             do {
-                let result = try await PoseReader.read(url)
+                let result = try await PoseReader.overview(url)
                 await MainActor.run {
                     self.pending?.resolve(result)
                     self.pending = nil
                 }
             } catch {
-                let code = (error as? PoseReader.Problem) == .tracking ? "tracking" : "unreadable"
+                let code = Self.code(error)
                 await MainActor.run { self.fail(code) }
             }
         }

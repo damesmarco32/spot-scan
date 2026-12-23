@@ -6,8 +6,7 @@ import Vision
 struct PoseReader {
     enum Problem: Error { case unreadable, tracking }
 
-    static let maxSeconds = 8.0
-    static let maxFrames = 64
+    static let maxSeconds = 15.0
     static let joints: [(String, VNHumanBodyPoseObservation.JointName)] = [
         ("nose", .nose), ("neck", .neck), ("root", .root),
         ("leftShoulder", .leftShoulder), ("rightShoulder", .rightShoulder),
@@ -18,7 +17,8 @@ struct PoseReader {
         ("leftAnkle", .leftAnkle), ("rightAnkle", .rightAnkle)
     ]
 
-    static func read(_ url: URL) async throws -> [String: Any] {
+    /// A quick look over the whole clip: body points only, 12 a second, so the app can find the jump.
+    static func overview(_ url: URL) async throws -> [String: Any] {
         let asset = AVURLAsset(url: url)
         guard let length = try? await asset.load(.duration).seconds, length.isFinite, length > 0.2 else {
             throw Problem.unreadable
@@ -26,8 +26,22 @@ struct PoseReader {
         let cut = length > maxSeconds
         let start = cut ? (length - maxSeconds) / 2 : 0
         let span = min(length, maxSeconds)
-        let count = min(maxFrames, max(16, Int(span * 15)))
+        var result = try await read(asset, from: start, span: span, count: min(120, max(24, Int(span * 12))), near: nil, pictures: false)
+        result["dur"] = start + span
+        result["cut"] = cut
+        return result
+    }
 
+    /// A close look at the moments around the jump, with a small picture of each one.
+    static func closeUp(_ url: URL, from: Double, to: Double, near: CGPoint?) async throws -> [String: Any] {
+        let asset = AVURLAsset(url: url)
+        guard to > from else { throw Problem.unreadable }
+        var result = try await read(asset, from: from, span: to - from, count: 64, near: near, pictures: true)
+        result["dur"] = to
+        return result
+    }
+
+    private static func read(_ asset: AVURLAsset, from start: Double, span: Double, count: Int, near: CGPoint?, pictures: Bool) async throws -> [String: Any] {
         let maker = AVAssetImageGenerator(asset: asset)
         maker.appliesPreferredTrackTransform = true
         maker.maximumSize = CGSize(width: 960, height: 960)
@@ -36,7 +50,8 @@ struct PoseReader {
 
         var frames: [[String: Any]] = []
         var size = CGSize.zero
-        var last: CGPoint?
+        var last = near
+        var unseen = 0
         var trackingFailures = 0
         for index in 0..<count {
             let time = start + span * (Double(index) + 0.5) / Double(count)
@@ -50,18 +65,26 @@ struct PoseReader {
                     if let person = pick(request.results ?? [], near: last) {
                         points = person.points
                         last = person.center
+                        unseen = 0
+                    } else {
+                        // out of sight for a while: whoever is biggest next is the skater again
+                        unseen += 1
+                        if unseen > 8 { last = nil }
                     }
                 } catch {
                     trackingFailures += 1
                 }
-                if let picture = small(image) {
-                    frames.append(["t": time - start, "img": picture, "p": points])
+                var frame: [String: Any] = ["t": time, "p": points]
+                if pictures {
+                    guard let picture = small(image) else { return }
+                    frame["img"] = picture
                 }
+                frames.append(frame)
             }
         }
         guard !frames.isEmpty else { throw Problem.unreadable }
         guard trackingFailures < frames.count else { throw Problem.tracking }
-        return ["w": size.width, "h": size.height, "dur": length, "cut": cut, "frames": frames]
+        return ["w": size.width, "h": size.height, "frames": frames]
     }
 
     private struct Person { let points: [String: [Double]]; let center: CGPoint; let height: Double }
@@ -83,7 +106,9 @@ struct PoseReader {
             return Person(points: points, center: center, height: ys.max()! - ys.min()!)
         }
         guard let last else { return people.max { $0.height < $1.height } }
-        return people.min { hypot($0.center.x - last.x, $0.center.y - last.y) < hypot($1.center.x - last.x, $1.center.y - last.y) }
+        func away(_ person: Person) -> Double { hypot(person.center.x - last.x, person.center.y - last.y) }
+        // someone far from where the skater just was is somebody else
+        return people.filter { away($0) < 0.3 }.min { away($0) < away($1) }
     }
 
     private static func small(_ image: CGImage) -> String? {

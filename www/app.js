@@ -475,7 +475,7 @@ function coachInit(){const dl=$('coachList');if(!dl||dl.childElementCount)return
 // ---------- Coach cam, read on the phone ----------
 const native=window.capacitorExports,plug=n=>native?native.registerPlugin(n):null;
 const Pose=plug('PoseCoach');
-const FAIL={body:'I couldn’t follow your body for enough of that clip. Film side on, with your whole body in frame and good light.',small:'You’re too small in the picture to read. Stand 3 to 4 metres away.',jump:'I couldn’t find a pop in that clip. Coach cam reads tricks where you jump, filmed with a still phone.',early:'The clip starts too late. Start filming a second before you pop.',
+const FAIL={body:'I couldn’t follow your body for enough of that clip. Film side on, with your whole body in frame and good light.',small:'You’re too small in the picture to read. Stand 3 to 4 metres away.',jump:'I couldn’t find a pop in that clip. Coach cam reads tricks where you jump, filmed with a still phone. Keep filming until you have rolled away.',early:'The clip starts too late. Start filming a second before you pop.',
  camera_denied:'Coach cam can’t use your camera. Turn it on in Settings, under Spot scan, or pick a clip instead.',no_camera:'There is no camera here. Pick a clip instead.',unreadable:'That clip would not open. Try another one.',tracking:'Body tracking did not work on this phone. Try again, or restart the app.'};
 const BONES=[['neck','leftShoulder'],['neck','rightShoulder'],['leftShoulder','leftElbow'],['leftElbow','leftWrist'],['rightShoulder','rightElbow'],['rightElbow','rightWrist'],['neck','root'],['root','leftHip'],['root','rightHip'],['leftHip','leftKnee'],['leftKnee','leftAnkle'],['rightHip','rightKnee'],['rightKnee','rightAnkle']];
 let coaching=false;
@@ -486,11 +486,12 @@ function pickFrames(n,at){const keep=new Set(Object.values(at).filter(v=>v!=null
 async function runCoach(source){if(coaching)return;const tn=$('coachTrick').value.trim(),out=$('coachOut');coaching=true;let busy=null;
  const bad=t=>{out.hidden=false;out.textContent='';const p=el('p','note coachBad',t);p.setAttribute('role','alert');out.append(p)};
  const start=()=>{if(busy)return;out.hidden=false;out.textContent='';busy=el('div','coachBusy');busy.setAttribute('role','status');busy.append(el('span','recdot'),el('b',null,'Reading your try…'));out.append(busy);busy.scrollIntoView({block:'center'})};
- let ear=null;try{ear=await Pose.addListener('reading',start);const clip=await Pose.analyze({source});if(clip.cancelled)return;start();
-  const r=CoachRead.read(clip);if(r.fail){bad(FAIL[r.fail]);return}
+ let ear=null;try{ear=await Pose.addListener('reading',start);const first=await Pose.analyze({source});if(first.cancelled)return;start();
+  const near=CoachRead.closer(first);if(near.fail){bad(FAIL[near.fail]);return}
+  const clip=await Pose.closeUp(near),r=CoachRead.read(clip);if(r.fail){bad(FAIL[r.fail]);return}
   const list=CoachRead.judge(r),shown=pickFrames(clip.frames.length,r.at),NAME={[r.at.crouch]:'crouch',[r.at.pop]:'pop',[r.at.peak]:'highest point'};if(r.at.land!=null)NAME[r.at.land]='landing';
   const strip=el('div','fstrip');for(const[n,i]of shown.entries()){const d=el('figure',NAME[i]?'key':null);d.id='cf'+i;const c=await drawBody(clip.frames[i]);c.setAttribute('role','img');c.setAttribute('aria-label',`Frame ${n+1}`);d.append(c,el('figcaption',null,`${n+1}${NAME[i]?' · '+NAME[i]:''}`));strip.append(d)}
-  out.textContent='';out.append(el('h3',null,tn||'Your try'),strip);if(clip.cut)out.append(el('p','note','Your clip is long, so only the middle 8 seconds were read.'));
+  out.textContent='';out.append(el('h3',null,tn||'Your try'),strip);if(first.cut)out.append(el('p','note','Your clip is long, so only the middle 15 seconds were read.'));
   const see=i=>{const b=el('button','frbtn',`Frame ${shown.indexOf(i)+1}`);b.type='button';b.onclick=()=>{const f=$('cf'+i);f.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});f.classList.add('flash');setTimeout(()=>f.classList.remove('flash'),1200)};return b};
   const top=list.filter(a=>a.bad).sort((a,b)=>b.s-a.s)[0],c=el('div','fixfirst');c.append(el('div','tiptape'));c.firstChild.append(el('span',null,top?'Fix this first':'Looking good'),el('b',null,top?top.fix:'Nothing stood out in your body position'));
   if(top){for(const[a,b]of[['Why',top.why],['Drill',top.drill]]){const p=el('p');p.append(el('b',null,a+': '),b);c.append(p)}c.append(see(top.frame))}else c.append(el('p',null,'If it still isn’t working, the problem is probably in your feet or the flick, which Coach cam can’t see. Check the lesson.'));out.append(c);
@@ -500,7 +501,7 @@ async function runCoach(source){if(coaching)return;const tn=$('coachTrick').valu
   const k=tn&&M.parse(tn);if(k){out.append(el('h4','lh','How did it go?'),logbar(k));const b=el('button','ghost','See the lesson');b.type='button';b.style.marginTop='12px';b.onclick=()=>openSheet(k);out.append(b)}
   out.scrollIntoView({block:'start',behavior:'smooth'})}
  catch(e){bad(FAIL[e&&e.code]||'Something went wrong while reading it. Try again.');if(!e||!FAIL[e.code])console.error(e)}
- finally{coaching=false;busy?.remove();ear?.remove?.()}}
+ finally{coaching=false;busy?.remove();ear?.remove?.();Pose?.done?.()?.catch?.(()=>{})}}
 $('coachFilm').onclick=$('goBtn').onclick=()=>runCoach('camera');$('coachPick').onclick=()=>runCoach('library');
 $('coachTrick').addEventListener('focus',coachInit);coachInit();
 

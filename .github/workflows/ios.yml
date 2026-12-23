@@ -3,7 +3,7 @@ on:
   push:
     branches: [ios-app]
 concurrency:
-  group: ios
+  group: ios-${{ github.sha }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -34,17 +34,25 @@ jobs:
           xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/phone CODE_SIGNING_ALLOWED=NO > out/phone-build.txt 2>&1 || { grep -E "error|BUILD" out/phone-build.txt | head -40; exit 1; }
           mkdir -p out/Payload && cp -R build/phone/Build/Products/Release-iphoneos/App.app out/Payload/
           (cd out && zip -qr spot-scan-unsigned.ipa Payload && rm -r Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-app-${{ matrix.mac }}
+          path: out/
       - name: Open it on a simulated iPhone
+        timeout-minutes: 20
         run: |
-          ID=$(xcrun simctl list devices available -j | node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter(x=>/^iPhone/.test(x.name));console.log((d.find(x=>/^iPhone 1[5-9]$/.test(x.name))||d[0]).udid)')
-          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
-          xcrun simctl install "$ID" build/sim/Build/Products/Debug-iphonesimulator/App.app
-          xcrun simctl launch "$ID" app.spotscan.ios
-          sleep 25
-          xcrun simctl io "$ID" screenshot out/first-launch.png
-          xcrun simctl spawn "$ID" log show --last 2m --predicate 'process == "App"' --style compact > out/log.txt || true
+          mkdir -p shots
+          say() { echo "$(date +%T) $*" | tee -a shots/steps.txt; }
+          ID=$(xcrun simctl list devices available -j | node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter(x=>/^iPhone/.test(x.name));const p=d.find(x=>/^iPhone 1[5-9]$/.test(x.name))||d[0];console.error(p.name);console.log(p.udid)')
+          say "starting"; xcrun simctl boot "$ID"
+          perl -e 'alarm 600; exec @ARGV' xcrun simctl bootstatus "$ID" -b || say "still starting after 10 minutes"
+          say "installing"; perl -e 'alarm 180; exec @ARGV' xcrun simctl install "$ID" build/sim/Build/Products/Debug-iphonesimulator/App.app
+          say "opening"; perl -e 'alarm 120; exec @ARGV' xcrun simctl launch "$ID" app.spotscan.ios
+          for n in 1 2 3; do sleep 20; perl -e 'alarm 60; exec @ARGV' xcrun simctl io "$ID" screenshot "shots/$n.png" && say "picture $n"; done
+          perl -e 'alarm 90; exec @ARGV' xcrun simctl spawn "$ID" log show --last 3m --predicate 'process == "App"' --style compact > shots/log.txt || say "no log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-build-${{ matrix.mac }}
-          path: out/
+          name: iphone-shots-${{ matrix.mac }}
+          path: shots/
+          if-no-files-found: ignore
