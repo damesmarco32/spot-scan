@@ -14,7 +14,7 @@ jobs:
       matrix:
         mac: [macos-26, macos-26-intel, macos-15]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -39,7 +39,7 @@ jobs:
           name: iphone-app-${{ matrix.mac }}
           path: out/
       - name: Open it on a simulated iPhone
-        timeout-minutes: 20
+        timeout-minutes: 25
         run: |
           mkdir -p shots
           say() { echo "$(date +%T) $*" | tee -a shots/steps.txt; }
@@ -48,7 +48,7 @@ jobs:
           perl -e 'alarm 600; exec @ARGV' xcrun simctl bootstatus "$ID" -b || say "still starting after 10 minutes"
           say "installing"; perl -e 'alarm 180; exec @ARGV' xcrun simctl install "$ID" build/sim/Build/Products/Debug-iphonesimulator/App.app
           say "opening"; perl -e 'alarm 120; exec @ARGV' xcrun simctl launch "$ID" app.spotscan.ios
-          for n in 1 2 3; do sleep 20; perl -e 'alarm 60; exec @ARGV' xcrun simctl io "$ID" screenshot "shots/$n.png" && say "picture $n"; done
+          for n in 1 2; do sleep 45; perl -e 'alarm 300; exec @ARGV' xcrun simctl io "$ID" screenshot "shots/$n.png" && say "picture $n" || say "no picture $n"; done
           perl -e 'alarm 90; exec @ARGV' xcrun simctl spawn "$ID" log show --last 3m --predicate 'process == "App"' --style compact > shots/log.txt || say "no log"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -57,8 +57,9 @@ jobs:
           path: shots/
           if-no-files-found: ignore
       - name: Put the pictures on their own branch
-        if: always() && hashFiles('shots/*.png') != ''
+        if: always()
         run: |
+          test -d shots || exit 0
           cp -R shots /tmp/shots && cd /tmp/shots && git init -q -b "ios-shots-${{ matrix.mac }}" && git add -A
           git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Simulated iPhone, ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD

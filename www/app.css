@@ -347,3 +347,4 @@ ol.line li::before{content:counter(n);position:absolute;left:6px;top:4px;font:40
 /* names stay readable whatever is painted on the board */
 .sess .lie::after{content:"";position:absolute;inset:0;border-radius:99px;pointer-events:none;background:linear-gradient(90deg,transparent 6%,rgb(6 8 14/.56) 28% 72%,rgb(6 8 14/.42) 90%)}
 .sess .lie h3{z-index:1}
+#toast{text-wrap:balance}#coachOut h3{display:block}#coachOut h3::first-letter{text-transform:uppercase}
